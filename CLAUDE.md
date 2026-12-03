@@ -4,6 +4,15 @@ Tài liệu này quy định bối cảnh dự án, nguyên tắc **Spec-Driven*
 
 ---
 
+## 0. QUY TẮC BẮT BUỘC TỰ CHẠY NGAY KHI BẮT ĐẦU & KẾT THÚC TASK
+
+Mỗi khi thành viên mở dự án và giao việc, AI Agent **bắt buộc tự động thực hiện**:
+1. **Tự bật Git Hooks (nếu máy mới clone chưa có):** Kiểm tra `.git/hooks/post-commit` và `.git/hooks/pre-push`. Nếu chưa tồn tại, tự động chạy ngay `powershell -ExecutionPolicy Bypass -File scripts\setup_hooks.ps1` (Windows) hoặc `bash scripts/setup_hooks.sh` (macOS/Linux) trước khi làm việc.
+2. **Tự tách nhánh mới từ `develop`:** Kiểm tra `git branch --show-current`. Cấm sửa file trực tiếp trên `main` hoặc `develop` (hook `pre-push` sẽ chặn push thẳng 2 nhánh này). Hãy chạy `git checkout develop && git pull origin develop && git checkout -b <feat|fix|docs|test|chore>/<ten-task>`.
+3. **Code xong → Ghi `WORKLOG.md` → Mở PR:** Trước khi tạo Pull Request về `develop`, bắt buộc bổ sung dòng kết quả công việc vào `WORKLOG.md` (GitHub Action `pr-governance.yml` sẽ kiểm tra tự động trên PR).
+
+---
+
 ## 1. Bối cảnh & Liên kết Giữa 2 Repository
 
 **QueryPilot (`DATA-01`)** gồm 2 repository hoạt động đồng bộ:
