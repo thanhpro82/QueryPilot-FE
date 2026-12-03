@@ -8,3 +8,4 @@
 ## Lịch sử Commit Tự động
 - `2026-12-03 20:30` · `2b37da3` (`main`) **Nguyễn Tuấn Thành** — chore(pm): khởi tạo khung quản trị FE, quy tắc Spec-Driven và auto-log hooks · *26 file(s)*
 - `2026-12-03 20:38` · `a8f0f8d` (`main`) **Nguyễn Tuấn Thành** — fix(hooks): hỗ trợ nhận diện Path của Antigravity 2.0 trong log_antigravity.py · *1 file(s)*
+- `2026-12-03 20:48` · `287904d` (`chore/auto-bootstrap-hooks-and-worklog`) **Nguyễn Tuấn Thành** — chore(workflow): tự động chạy setup_hooks khi dùng AI, chặn push thẳng main/develop và kiểm tra WORKLOG trên PR · *8 file(s)*
