@@ -14,3 +14,4 @@
 - `2026-12-06 18:13` · `1493d2c` (`feat/fe-skeleton`) **nghan** — feat(fe): kiểu dữ liệu theo api_spec, cấu hình, hàm định dạng và lớp API real/SSE (#1) · *9 file(s)*
 - `2026-12-06 18:22` · `e58b38f` (`feat/fe-skeleton`) **nghan** — feat(fe): bộ mock 13 kịch bản, dữ liệu Admin và bộ chọn mock/real (#1) · *5 file(s)*
 - `2026-12-06 18:25` · `972fb14` (`feat/fe-skeleton`) **nghan** — docs(fe): bổ sung khoảng trống KT-10 vào spec (#1) · *1 file(s)*
+- `2026-12-06 18:53` · `b4d0fb2` (`feat/fe-skeleton`) **nghan** — feat(fe): trang xem nhanh bộ mock và thành phần UI cơ bản (#1) · *8 file(s)*
