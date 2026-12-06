@@ -124,6 +124,10 @@ export interface ChartSpec {
   y: string;
 }
 
+/**
+ * TODO(KT-07): Vũ đề xuất BE bổ sung metadata cột và cờ truncated nhưng chưa đặt tên → FE không thêm trường.
+ * Tạm thời nhãn/đơn vị lấy theo business_glossary (lib/columns.ts); đủ 1.000 dòng chỉ ghi "Đang hiển thị 1.000 dòng".
+ */
 export interface QueryResult {
   /** Tên cột theo thứ tự hiển thị. */
   columns: string[];
@@ -141,7 +145,10 @@ interface SnapshotBase {
   question: string;
 }
 
-/** analyzing, generating_sql, executing, cancelled: chỉ có trường chung. */
+/**
+ * analyzing, generating_sql, executing, cancelled: chỉ có trường chung.
+ * TODO(KT-05): `cancelled` chưa có lý do (hết hạn hay bị hủy) — chờ BE #18 đặt tên trường; FE không tự thêm.
+ */
 export interface ProgressSnapshot extends SnapshotBase {
   status: "analyzing" | "generating_sql" | "executing" | "cancelled";
 }
@@ -149,7 +156,8 @@ export interface ProgressSnapshot extends SnapshotBase {
 export interface ClarificationSnapshot extends SnapshotBase {
   status: "clarification";
   clarification_question: string;
-  // TODO(KT-01): api_spec chưa có danh sách gợi ý trả lời nhanh → FE dùng chip cố định.
+  // TODO(KT-01): api_spec chưa trả danh sách gợi ý → FE giữ ô nhập tự do; chip kỳ báo cáo chỉ hiện
+  // khi câu làm rõ hỏi về kỳ (lib/turn-ui.ts `isPeriodClarification`).
 }
 
 /** ready, awaiting_approval: có SQL preview, version, ước tính byte. */
@@ -176,10 +184,12 @@ export interface ErrorSnapshot extends SnapshotBase {
   status: "blocked" | "failed";
   error: ApiErrorDetail;
   /**
-   * TODO(KT-03): api_spec chưa nói `blocked` COST_LIMIT có kèm `estimated_bytes` không.
-   * FE chỉ đọc nếu có; không dựa vào trường này để quyết định hành vi.
+   * TODO(KT-03): ĐỀ XUẤT BE (Vũ 06/12), chưa có trong api_spec. `blocked` COST_LIMIT kèm số byte ước tính
+   * và trần áp dụng cho chính lượt đó (US-15). FE luôn hiện `error.message`; chỉ hiện số liệu khi trường có giá trị.
    */
   estimated_bytes?: number;
+  /** TODO(KT-03): đề xuất BE — trần quét áp dụng cho lượt này (byte). Mặc định 200 MiB nhưng Admin đổi được. */
+  max_bytes_billed?: number;
 }
 
 /** Union phân biệt theo `status` — dùng `switch (snapshot.status)` để thu hẹp kiểu. */
@@ -247,7 +257,8 @@ export interface ConversationList {
 export interface Conversation {
   id: string;
   turns: Snapshot[];
-  // TODO(KT-09): turns chưa có `rating` → FE giữ trạng thái 👍/👎 trong bộ nhớ.
+  // TODO(KT-09): turns chưa có `rating` → FE chỉ giữ 👍/👎 trong bộ nhớ SAU KHI POST /feedback trả 204;
+  // tải lại trang coi là chưa biết. Khôi phục từ lịch sử cần mở rộng hợp đồng turns.
 }
 
 export type FeedbackRating = "up" | "down";
@@ -321,7 +332,7 @@ export interface AdminSchemaPatch {
 export interface AdminSettings {
   hitl_threshold_bytes: number;
   max_bytes_billed: number;
-  /** TODO(KT-06): api_spec còn ghi mặc định 10; quyết định O-03 là 3. */
+  /** Mặc định 3 (O-03, Vũ xác nhận 06/12); sắp hết hàng khi tồn kho < ngưỡng. TODO(KT-06): ví dụ settings ở BE còn ghi 10. */
   low_stock_threshold: number;
 }
 

@@ -4,6 +4,7 @@
  * Số liệu kết quả là số GIẢ để thử giao diện, không phải số thật của TheLook.
  */
 
+import { normalizeText } from "@/lib/text";
 import type { ApiErrorDetail, CellValue, QueryResult } from "@/types/api";
 
 export type MockScenarioId =
@@ -12,6 +13,7 @@ export type MockScenarioId =
   | "ONE"
   | "EMPTY"
   | "CLAR"
+  | "CLAR-KY"
   | "B"
   | "B-REV"
   | "C"
@@ -34,6 +36,11 @@ export type MockFlow =
       error: ApiErrorDetail;
       afterGeneratingSql: boolean;
       estimatedBytes?: number;
+      /**
+       * COST_LIMIT: mock tự tạo message theo trần hiện hành của settings và gửi kèm
+       * `estimated_bytes` + `max_bytes_billed` (đề xuất BE, TODO(KT-03)).
+       */
+      costLimit?: boolean;
       /** SQL đã sinh trước khi bị chặn (chỉ ghi nhật ký Admin, không gửi trong snapshot). */
       sql?: string;
     };
@@ -219,6 +226,11 @@ const SQL_C = `SELECT
 FROM ${T("events")} AS e
 GROUP BY e.traffic_source, e.event_type, e.browser, e.city, e.state`;
 
+const SQL_VALID_ORDERS = `SELECT COUNT(DISTINCT o.order_id) AS valid_orders
+FROM ${T("orders")} AS o
+WHERE o.created_ym BETWEEN 202601 AND 202612
+  AND o.status NOT IN ('Cancelled', 'Returned')`;
+
 const SQL_COUNTRY = `SELECT
   u.country,
   ROUND(SUM(oi.sale_price), 2) AS net_revenue
@@ -294,17 +306,17 @@ export const MOCK_SCENARIOS: readonly MockScenario[] = [
     title: "Vượt trần quét (Case C)",
     question: "Thống kê số phiên, số sự kiện theo nguồn, loại, trình duyệt, thành phố/bang từ trước đến nay",
     keywords: ["trinh duyet", "thanh pho/bang", "so su kien"],
-    expected: "analyzing → generating_sql → blocked (COST_LIMIT, estimated_bytes = 245414620)",
+    expected:
+      "analyzing → generating_sql → blocked (COST_LIMIT, kèm estimated_bytes = 245414620 và max_bytes_billed theo settings — đề xuất BE KT-03)",
     flow: {
       kind: "error",
       status: "blocked",
-      error: {
-        code: "COST_LIMIT",
-        message: "Truy vấn cần quét khoảng 234,05 MiB, vượt giới hạn 200 MiB cho phép.",
-      },
+      // message được mock tạo lại theo trần hiện hành (Admin đổi được), không ghi cứng 200 MiB.
+      error: { code: "COST_LIMIT", message: "Truy vấn vượt giới hạn dung lượng quét cho phép." },
       afterGeneratingSql: true,
-      // TODO(KT-03): api_spec chưa nói blocked có kèm estimated_bytes; mock gửi để thử nhánh "có".
+      // TODO(KT-03): đề xuất BE; mock gửi cả estimated_bytes và max_bytes_billed để thử nhánh "có số liệu".
       estimatedBytes: BYTES_C,
+      costLimit: true,
       sql: SQL_C,
     },
     devAction: "none",
@@ -314,7 +326,8 @@ export const MOCK_SCENARIOS: readonly MockScenario[] = [
     title: "Thẻ duyệt hết hạn",
     question: "Phễu chuyển đổi web theo nguồn truy cập từ trước đến nay (thử hết hạn duyệt)",
     keywords: ["het han"],
-    expected: "analyzing → generating_sql → awaiting_approval → (sau 20 giây) cancelled; bấm Xem lại/Xác nhận sau 20 giây để thấy",
+    expected:
+      "analyzing → generating_sql → awaiting_approval → (sau 20 giây) cancelled · hiện \"Lượt đã kết thúc.\"; bấm Xác nhận sau 20 giây → 409 STALE_PLAN rồi tải lại snapshot",
     flow: FLOW_B,
     devAction: "none",
     // Mock rút ngắn còn 20 giây để thử; thật là 15 phút (G-02). TODO(KT-05): lý do hết hạn chờ BE #18.
@@ -325,7 +338,7 @@ export const MOCK_SCENARIOS: readonly MockScenario[] = [
     title: "Hủy khi đang chờ duyệt",
     question: "Phễu chuyển đổi web theo nguồn truy cập từ trước đến nay (thử hủy)",
     keywords: ["thu huy"],
-    expected: "analyzing → generating_sql → awaiting_approval → cancel → cancelled",
+    expected: "analyzing → generating_sql → awaiting_approval → cancel → cancelled · hiện \"Bạn đã hủy truy vấn này.\"",
     flow: FLOW_B,
     devAction: "cancel",
   },
@@ -353,12 +366,36 @@ export const MOCK_SCENARIOS: readonly MockScenario[] = [
     title: "Cần làm rõ",
     question: "Doanh thu theo khu vực",
     keywords: ["khu vuc"],
-    expected: "analyzing → clarification; trả lời (cùng conversation_id) → … → completed",
+    expected:
+      "analyzing → clarification (không hỏi kỳ → không có chip, tự gõ câu trả lời) → lượt mới cùng conversation_id → … → completed",
     flow: {
       kind: "clarification",
-      question:
-        "Bạn muốn xem doanh thu theo quốc gia của khách hàng hay theo kho phân phối, và trong khoảng thời gian nào?",
+      question: "Bạn muốn xem doanh thu theo quốc gia của khách hàng hay theo kho phân phối?",
       followUp: { kind: "sql", sql: SQL_COUNTRY, estimatedBytes: 2_310_144, result: buildRevenueByCountry() },
+    },
+    devAction: "none",
+  },
+  {
+    id: "CLAR-KY",
+    title: "Làm rõ kỳ báo cáo (chip kỳ)",
+    question: "Số đơn hợp lệ là bao nhiêu?",
+    keywords: ["don hop le"],
+    expected:
+      "analyzing → clarification (hỏi kỳ báo cáo → hiện chip Tháng này · Quý này · Năm nay · Từ trước đến nay) → chip/ô nhập → … → completed (1 dòng). Mock trả cùng kết quả cho mọi kỳ.",
+    flow: {
+      kind: "clarification",
+      question: "Bạn muốn xem số đơn hợp lệ trong kỳ báo cáo nào?",
+      followUp: {
+        kind: "sql",
+        sql: SQL_VALID_ORDERS,
+        estimatedBytes: 1_572_864,
+        result: {
+          columns: ["valid_orders"],
+          rows: [{ valid_orders: 48_215 }],
+          chart_spec: null,
+          insight: "Năm 2026 có khoảng 48.215 đơn hợp lệ, đã loại đơn hủy và hoàn trả (M05). (Số liệu mock)",
+        },
+      },
     },
     devAction: "none",
   },
@@ -425,18 +462,6 @@ export const MOCK_SCENARIOS: readonly MockScenario[] = [
 ];
 
 const DEFAULT_SCENARIO_ID: MockScenarioId = "A";
-
-/** Bỏ dấu tiếng Việt + chữ thường để so khớp từ khóa. */
-export function normalizeText(text: string): string {
-  return text
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/đ/g, "d")
-    .replace(/Đ/g, "D")
-    .toLowerCase()
-    .replace(/\s+/g, " ")
-    .trim();
-}
 
 export function getScenario(id: MockScenarioId): MockScenario {
   const found = MOCK_SCENARIOS.find((s) => s.id === id);

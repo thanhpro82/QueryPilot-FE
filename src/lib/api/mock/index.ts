@@ -3,6 +3,10 @@
  * qua cùng `subscribe` như SSE thật (spec FE §5). Áp đúng ngưỡng byte theo settings hiện hành,
  * kiểm tra version (cũ → 409 STALE_PLAN) và approved=false khi awaiting_approval
  * (→ 409 APPROVAL_REQUIRED). Tải lại trang là mất state (chấp nhận được với mock).
+ *
+ * KT-10 (phản hồi Vũ 06/12, PR #4): revise/execute/cancel khi trạng thái hiện tại không cho phép
+ * → 409 STALE_PLAN; feedback trước `completed` → 422 INVALID_REQUEST; execute lặp lại cùng version
+ * sau khi đã có job → trả snapshot hiện hành và dùng lại đúng job đã ghi nhận (api_spec mục "Duyệt…").
  */
 
 import { APPROVAL_TTL_MINUTES, LOGS_PAGE_SIZE } from "@/lib/config";
@@ -48,6 +52,8 @@ interface QueryRecord {
   sql: string;
   estimatedBytes: number;
   result: QueryResult | null;
+  /** Job chạy truy vấn; gán ở lần execute hợp lệ đầu tiên, execute lặp lại dùng lại (KT-10). */
+  jobId: string | null;
   listeners: Set<SnapshotListener>;
   timers: Set<ReturnType<typeof setTimeout>>;
 }
@@ -128,6 +134,11 @@ function getRecord(queryId: string): QueryRecord {
   return record;
 }
 
+/** Trang /dev/mocks: xem job_id mock của một lượt (snapshot không có trường job_id; Admin thấy qua logs). */
+export function getMockJobId(queryId: string): string | null {
+  return store.queries.get(queryId)?.jobId ?? null;
+}
+
 function isStreamEnd(snapshot: Snapshot): boolean {
   return STREAM_END_STATUSES.includes(snapshot.status);
 }
@@ -173,21 +184,29 @@ const progress = (r: QueryRecord, status: "analyzing" | "generating_sql" | "exec
 // Luồng xử lý
 // ---------------------------------------------------------------------------
 
+/**
+ * blocked COST_LIMIT theo trần HIỆN HÀNH của settings (200 MiB chỉ là mặc định, Admin đổi được).
+ * TODO(KT-03): `estimated_bytes` + `max_bytes_billed` là đề xuất BE, chưa có trong api_spec.
+ */
+function costLimitSnapshot(record: QueryRecord, bytes: number): Snapshot {
+  const max = store.settings.max_bytes_billed;
+  return {
+    ...base(record),
+    status: "blocked",
+    error: {
+      code: "COST_LIMIT",
+      message: `Truy vấn cần quét khoảng ${formatMiB(bytes)}, vượt giới hạn ${formatMiB(max)} đang áp dụng.`,
+    },
+    estimated_bytes: bytes,
+    max_bytes_billed: max,
+  };
+}
+
 /** Quyết định sau dry-run theo settings hiện hành (safety_and_hitl.md). */
 function decideAfterDryRun(record: QueryRecord): Snapshot {
   const { hitl_threshold_bytes, max_bytes_billed } = store.settings;
   const bytes = record.estimatedBytes;
-  if (bytes > max_bytes_billed) {
-    return {
-      ...base(record),
-      status: "blocked",
-      error: {
-        code: "COST_LIMIT",
-        message: `Truy vấn cần quét khoảng ${formatMiB(bytes)}, vượt giới hạn ${formatMiB(max_bytes_billed)} cho phép.`,
-      },
-      estimated_bytes: bytes, // TODO(KT-03)
-    };
-  }
+  if (bytes > max_bytes_billed) return costLimitSnapshot(record, bytes);
   const needsApproval = bytes >= hitl_threshold_bytes;
   if (needsApproval) scheduleExpiry(record);
   return {
@@ -200,7 +219,10 @@ function decideAfterDryRun(record: QueryRecord): Snapshot {
   };
 }
 
-/** G-02: hết hạn duyệt → cancelled. TODO(KT-05): BE #18 chưa chốt cách gửi lý do hết hạn. */
+/**
+ * G-02: hết hạn duyệt → cancelled (chỉ trường chung). FE hiện "Lượt đã kết thúc.".
+ * TODO(KT-05): BE #18 chưa chốt cách gửi lý do hết hạn → mock không gửi lý do.
+ */
 function scheduleExpiry(record: QueryRecord): void {
   const ttl = record.scenario.approvalTtlMs ?? APPROVAL_TTL_MINUTES * 60_000;
   const version = record.version;
@@ -223,12 +245,15 @@ function startFlow(record: QueryRecord): void {
       ]);
       return;
     case "error": {
-      const final = (): Snapshot => ({
-        ...base(record),
-        status: flow.status,
-        error: flow.error,
-        ...(flow.estimatedBytes !== undefined ? { estimated_bytes: flow.estimatedBytes } : {}),
-      });
+      const final = (): Snapshot =>
+        flow.costLimit && flow.estimatedBytes !== undefined
+          ? costLimitSnapshot(record, flow.estimatedBytes)
+          : {
+              ...base(record),
+              status: flow.status,
+              error: flow.error,
+              ...(flow.estimatedBytes !== undefined ? { estimated_bytes: flow.estimatedBytes } : {}),
+            };
       runSteps(
         record,
         flow.afterGeneratingSql ? [() => progress(record, "generating_sql"), final] : [final],
@@ -250,6 +275,7 @@ function createRecord(question: string, conversationId: string, scenario: MockSc
     sql: flow.kind === "sql" ? flow.sql : "",
     estimatedBytes: flow.kind === "sql" ? flow.estimatedBytes : 0,
     result: flow.kind === "sql" ? flow.result : null,
+    jobId: null,
     listeners: new Set(),
     timers: new Set(),
   };
@@ -275,6 +301,7 @@ function seedCompleted(conversation: ConversationRecord, question: string, flow:
     estimated_bytes: flow.estimatedBytes,
     result: flow.result,
   };
+  record.jobId = nextId("job");
   conversation.queryIds.push(record.queryId);
 }
 
@@ -439,7 +466,7 @@ export const mockApi: ApiClient = {
     const record = getRecord(queryId);
     const status = record.snapshot.status;
     if (status !== "ready" && status !== "awaiting_approval") {
-      // TODO(KT-10): api_spec chưa nêu mã lỗi khi revise ngoài ready/awaiting_approval.
+      // KT-10 (Vũ 06/12): mock thống nhất 409 STALE_PLAN khi trạng thái không cho revise. BE cần test khi làm endpoint.
       fail(409, "STALE_PLAN", "Lượt hỏi không còn ở trạng thái sửa được SQL.");
     }
     if (body.version !== record.version) fail(409, "STALE_PLAN", "Đã có phiên bản SQL mới, vui lòng xem lại.");
@@ -476,19 +503,18 @@ export const mockApi: ApiClient = {
     const record = getRecord(body.query_id);
     const current = record.snapshot;
     if (body.version !== record.version) fail(409, "STALE_PLAN", "Đã có phiên bản SQL mới, vui lòng xem lại.");
-    // Execute lặp lại cùng phiên bản → trả snapshot hiện hành (kể cả cancelled do hết hạn — KT-05).
-    if (current.status === "executing" || current.status === "completed" || current.status === "cancelled") {
-      return current;
-    }
+    // KT-10: execute lặp lại cùng version sau khi đã có job → trả snapshot hiện hành, dùng lại job đã ghi nhận.
+    if (record.jobId !== null) return current;
     if (current.status === "awaiting_approval" && body.approved !== true) {
       fail(409, "APPROVAL_REQUIRED", "Truy vấn này cần được xác nhận trước khi chạy.");
     }
     if (current.status !== "ready" && current.status !== "awaiting_approval") {
-      // TODO(KT-10): api_spec chưa nêu mã lỗi khi execute ở trạng thái khác ready/awaiting_approval.
+      // KT-10 (Vũ 06/12): trạng thái không cho execute (gồm cancelled do hết hạn chưa từng chạy) → 409 STALE_PLAN.
       fail(409, "STALE_PLAN", "Lượt hỏi không ở trạng thái có thể chạy.");
     }
 
     clearTimers(record);
+    record.jobId = nextId("job");
     const executing = emit(record, progress(record, "executing"));
     const result = record.result;
     later(record, MOCK_STEP_MS * 2, () => {
@@ -518,9 +544,8 @@ export const mockApi: ApiClient = {
     const record = getRecord(queryId);
     const status = record.snapshot.status;
     if (body.version !== record.version) fail(409, "STALE_PLAN", "Đã có phiên bản SQL mới, vui lòng xem lại.");
-    if (status === "cancelled") return record.snapshot;
     if (status !== "ready" && status !== "awaiting_approval") {
-      // TODO(KT-10): api_spec chỉ nói cancel thành công ở ready/awaiting_approval.
+      // KT-10 (Vũ 06/12): cancel ngoài ready/awaiting_approval (kể cả đã cancelled) → 409 STALE_PLAN.
       fail(409, "STALE_PLAN", "Lượt hỏi không còn ở trạng thái hủy được.");
     }
     clearTimers(record);
@@ -550,7 +575,7 @@ export const mockApi: ApiClient = {
     const record = getRecord(body.query_id);
     if (body.rating !== "up" && body.rating !== "down") invalid("Đánh giá phải là up hoặc down.");
     if (record.snapshot.status !== "completed") {
-      // TODO(KT-10): api_spec chỉ nói upsert cho query đã hoàn thành, chưa nêu mã lỗi.
+      // KT-10 (Vũ 06/12): feedback trước completed → 422 INVALID_REQUEST.
       invalid("Chỉ đánh giá được câu trả lời đã hoàn thành.");
     }
     store.feedback.set(record.queryId, body.rating);

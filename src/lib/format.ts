@@ -48,8 +48,8 @@ const pctFormatter = new Intl.NumberFormat("en-US", {
 });
 
 /**
- * Giá trị đã ở thang 0–100 (cột `_pct`), KHÔNG nhân 100. 12.34 → "12.3%".
- * TODO(KT-07): quy ước `_pct` và thang 0–100 chờ Vũ xác nhận phía Agent.
+ * Tỷ lệ đã ở thang 0–100 theo business_glossary (M09, M10, M27, M29 đều `* 100`) → KHÔNG nhân 100.
+ * 12.34 → "12.3%". Cột nào là tỷ lệ do lib/columns.ts quyết định (TODO(KT-07)).
  */
 export function formatPct(value: NumericInput): string {
   const n = toNumber(value);
@@ -104,7 +104,7 @@ export function bytesToMib(bytes: number): number {
 
 const secondsFormatter = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 });
 
-/** Thời gian FE tự đo (TODO(KT-08)): 3240 → "3,2 giây". */
+/** "Tổng thời gian của lượt hỏi" do FE tự đo, gồm cả lúc chờ duyệt (TODO(KT-08)): 3240 → "3,2 giây". */
 export function formatDuration(ms: number): string {
   if (!Number.isFinite(ms) || ms < 0) return EMPTY_DISPLAY;
   return `${secondsFormatter.format(ms / 1000)} giây`;
