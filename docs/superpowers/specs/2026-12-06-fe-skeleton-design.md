@@ -124,6 +124,7 @@ Các mã `A, TS, ONE, EMPTY, CLAR, B, B-REV, C, PII, WRITE, FAIL, CANCEL, EXPIRE
 | KT-07 | US-07 AC1, AC2, AC4 (tiêu đề tiếng Việt, cột tiền/tỷ lệ, ghi chú 1.000 dòng) vs `api_spec` (chỉ có `columns` là tên cột) | Bảng nhãn + nhận diện cột tiền theo tên cột (`lib/columns.ts`); cột tỷ lệ nhận theo hậu tố `_pct`, giá trị dạng 0–100 (căn cứ `business_glossary.md` M09, M10, M14, M27, M29 đều `* 100` và đáp án chuẩn `evaluation_plan.md` `ROUND(... * 100, 1) AS ..._pct`), hiển thị + `%`, không nhân 100; hiện ghi chú khi `rows.length ≥ 1000` | Có metadata kiểu/nhãn cột, cờ cắt dòng; xác nhận quy ước đặt tên cột `_pct` phía Agent |
 | KT-08 | US-10 AC3 (thời gian phản hồi) vs `api_spec` (không có trường) | FE tự đo từ lúc gửi `plan` tới `completed` | Có trả thời gian xử lý không |
 | KT-09 | US-24 AC1 (nút tô màu) vs `api_spec` (snapshot/turns không có `rating`) | Giữ trạng thái 👍/👎 trong bộ nhớ, mất khi tải lại | Có trả `rating` trong turns không (có thể để P1) |
+| KT-10 | `api_spec` mục cancel (`200 snapshot cancelled khi ready hoặc awaiting_approval`), revise, execute (chỉ nêu 409 khi phiên bản lỗi thời) và feedback (`upsert theo user và query đã hoàn thành`): chưa nêu mã lỗi khi gọi sai trạng thái | Mock trả 409 `STALE_PLAN` khi revise/execute/cancel ở trạng thái khác `ready`/`awaiting_approval`; 422 `INVALID_REQUEST` khi gửi feedback cho lượt chưa `completed` | Mã lỗi (và HTTP status) cho revise/execute/cancel sai trạng thái và feedback cho lượt chưa hoàn thành |
 
 Trong code đánh dấu `TODO(KT-xx)` tại đúng chỗ xử lý tạm.
 
