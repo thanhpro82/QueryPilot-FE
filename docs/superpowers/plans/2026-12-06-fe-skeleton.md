@@ -22,7 +22,7 @@
 | 1.7 | Mock: kịch bản A…EXPIRE, giả lập SSE, kiểm tra version/approved, ngưỡng byte | `src/lib/api/mock/{index,scenarios,control}.ts` | lint/build; trang dev 1.9 chạy từng mock | `feat(fe): bộ mock đủ trạng thái theo file 09 mục 4 (#1)` |
 | 1.8 | Mock Admin: ≥ 120 log, cursor, schema 7 bảng (cột QC-09 và giá vốn `is_allowed=false`), settings `52428800/209715200/3` | `src/lib/api/mock/admin-data.ts` | lint/build | gộp vào 1.7 |
 | 1.9 | Trang dev tạm liệt kê mock + nút giả lập lỗi HTTP (chỉ khi mode mock) | `src/app/(app)/dev/mocks/page.tsx` (tạm để ngoài guard đến B2), `src/components/ui/*` | `npm run dev` → mở `/dev/mocks`, bấm từng mock thấy chuỗi status đúng | gộp vào 1.7 |
-| 1.10 | CI: PR vào `develop` chạy `npm ci`, `npm run lint`, `npm run build`, Node 20, không có biến môi trường | `.github/workflows/ci.yml` | Sau khi push: tab Checks xanh | `chore(ci): kiểm tra lint và build trên PR (#1)` |
+| 1.10 | CI: PR vào `develop` chạy `npm ci`, `npm run lint`, `npm run build`, Node 20, không có biến môi trường | `.github/workflows/fe-ci.yml` | Sau khi push: tab Checks xanh | `chore(ci): kiểm tra lint và build trên PR (#1)` |
 | 1.11 | Push + mở **Draft PR** `feat(fe): khung Next.js, Supabase Auth và mock UI theo api_spec (#1)`, có `Closes #1` | — | CI xanh (Worklog check đỏ là bình thường đến B5) | — |
 
 ## B2 — Supabase Auth + phân quyền (checkbox 2, 07/12)

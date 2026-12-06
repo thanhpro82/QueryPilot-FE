@@ -1,0 +1,42 @@
+# .github/workflows/fe-ci.yml
+# CI cho QueryPilot-FE: lint + build trên mọi PR vào develop.
+# File riêng, không đụng pr-governance.yml. Không dùng secret/biến môi trường:
+# build phải xanh ở chế độ mock mặc định (NEXT_PUBLIC_API_MODE không đặt → mock).
+name: FE CI
+
+on:
+  pull_request:
+    branches: [develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fe-ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  lint-build:
+    name: Lint & Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
