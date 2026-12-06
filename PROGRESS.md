@@ -11,3 +11,4 @@
 - `2026-12-03 20:48` · `287904d` (`chore/auto-bootstrap-hooks-and-worklog`) **Nguyễn Tuấn Thành** — chore(workflow): tự động chạy setup_hooks khi dùng AI, chặn push thẳng main/develop và kiểm tra WORKLOG trên PR · *8 file(s)*
 - `2026-12-06 17:20` · `09a425f` (`feat/fe-skeleton`) **nghan** — docs(fe): spec và plan khung FE theo api_spec (#1) · *2 file(s)*
 - `2026-12-06 17:51` · `d97bbdb` (`feat/fe-skeleton`) **nghan** — chore(fe): khởi tạo Next.js App Router + TypeScript + Tailwind, thêm recharts và supabase-js (#1) · *15 file(s)*
+- `2026-12-06 18:13` · `1493d2c` (`feat/fe-skeleton`) **nghan** — feat(fe): kiểu dữ liệu theo api_spec, cấu hình, hàm định dạng và lớp API real/SSE (#1) · *9 file(s)*
