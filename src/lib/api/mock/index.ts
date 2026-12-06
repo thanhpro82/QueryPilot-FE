@@ -1,0 +1,599 @@
+/**
+ * ApiClient bản mock: giữ state trong bộ nhớ trình duyệt, phát chuỗi snapshot theo thời gian
+ * qua cùng `subscribe` như SSE thật (spec FE §5). Áp đúng ngưỡng byte theo settings hiện hành,
+ * kiểm tra version (cũ → 409 STALE_PLAN) và approved=false khi awaiting_approval
+ * (→ 409 APPROVAL_REQUIRED). Tải lại trang là mất state (chấp nhận được với mock).
+ */
+
+import { APPROVAL_TTL_MINUTES, LOGS_PAGE_SIZE } from "@/lib/config";
+import { formatMiB } from "@/lib/format";
+import {
+  STREAM_END_STATUSES,
+  type AdminSchemaItem,
+  type AdminSchemaPatch,
+  type AdminSettings,
+  type AdminSettingsPatch,
+  type ConversationSummary,
+  type ErrorCode,
+  type FeedbackRating,
+  type Me,
+  type QueryResult,
+  type Snapshot,
+} from "@/types/api";
+import { ApiError, type ApiClient, type SnapshotListener } from "../types";
+import {
+  createDefaultSettings,
+  createLogItems,
+  createSchemaItems,
+  PROTECTED_COLUMN_IDS,
+} from "./admin-data";
+import { getMockUser, takeNextMockError } from "./control";
+import { getScenario, matchScenario, type MockFlow, type MockScenario } from "./scenarios";
+
+/** Khoảng cách giữa 2 snapshot (spec: ~600 ms). */
+export const MOCK_STEP_MS = 600;
+/** Độ trễ mạng giả cho mỗi lần gọi. */
+const MOCK_LATENCY_MS = 150;
+
+type SqlFlow = Extract<MockFlow, { kind: "sql" }>;
+
+interface QueryRecord {
+  queryId: string;
+  conversationId: string;
+  question: string;
+  scenario: MockScenario;
+  flow: MockFlow;
+  snapshot: Snapshot;
+  version: number;
+  sql: string;
+  estimatedBytes: number;
+  result: QueryResult | null;
+  listeners: Set<SnapshotListener>;
+  timers: Set<ReturnType<typeof setTimeout>>;
+}
+
+interface ConversationRecord {
+  id: string;
+  title: string;
+  queryIds: string[];
+  updatedAt: number;
+}
+
+interface MockStore {
+  seq: number;
+  queries: Map<string, QueryRecord>;
+  conversations: Map<string, ConversationRecord>;
+  feedback: Map<string, FeedbackRating>;
+  settings: AdminSettings;
+  schema: AdminSchemaItem[];
+  logs: ReturnType<typeof createLogItems>;
+}
+
+let store: MockStore = createStore();
+
+function createStore(): MockStore {
+  const fresh: MockStore = {
+    seq: 0,
+    queries: new Map(),
+    conversations: new Map(),
+    feedback: new Map(),
+    settings: createDefaultSettings(),
+    schema: createSchemaItems(),
+    logs: createLogItems(),
+  };
+  return fresh;
+}
+
+/** Trang /dev/mocks: xóa toàn bộ state mock (hội thoại, settings, schema…). */
+export function resetMockStore(): void {
+  for (const record of store.queries.values()) clearTimers(record);
+  store = createStore();
+  seedConversations();
+}
+
+// ---------------------------------------------------------------------------
+// Tiện ích
+// ---------------------------------------------------------------------------
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+function fail(status: number, code: ErrorCode, message: string): never {
+  throw new ApiError(status, code, message);
+}
+
+function nextId(prefix: string): string {
+  store.seq += 1;
+  return `${prefix}-mock-${String(store.seq).padStart(4, "0")}`;
+}
+
+/** Mọi lần gọi: độ trễ giả + lỗi HTTP đặt từ trang dev + kiểm tra đăng nhập. */
+async function enter(): Promise<Me> {
+  await sleep(MOCK_LATENCY_MS);
+  const injected = takeNextMockError();
+  if (injected) throw injected;
+  const user = getMockUser();
+  if (!user) fail(401, "UNAUTHENTICATED", "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.");
+  return user;
+}
+
+async function enterAdmin(): Promise<Me> {
+  const user = await enter();
+  if (user.role !== "admin") fail(403, "ACCESS_DENIED", "Chức năng này chỉ dành cho Quản trị viên.");
+  return user;
+}
+
+function getRecord(queryId: string): QueryRecord {
+  const record = store.queries.get(queryId);
+  if (!record) fail(404, "NOT_FOUND", "Không tìm thấy lượt hỏi.");
+  return record;
+}
+
+function isStreamEnd(snapshot: Snapshot): boolean {
+  return STREAM_END_STATUSES.includes(snapshot.status);
+}
+
+function clearTimers(record: QueryRecord): void {
+  for (const timer of record.timers) clearTimeout(timer);
+  record.timers.clear();
+}
+
+function later(record: QueryRecord, ms: number, fn: () => void): void {
+  const timer = setTimeout(() => {
+    record.timers.delete(timer);
+    fn();
+  }, ms);
+  record.timers.add(timer);
+}
+
+function emit(record: QueryRecord, snapshot: Snapshot): Snapshot {
+  record.snapshot = snapshot;
+  const conversation = store.conversations.get(record.conversationId);
+  if (conversation) conversation.updatedAt = Date.now();
+  for (const listener of [...record.listeners]) listener(snapshot);
+  return snapshot;
+}
+
+/** Phát lần lượt các snapshot, mỗi cái cách nhau MOCK_STEP_MS. */
+function runSteps(record: QueryRecord, steps: (() => Snapshot)[]): void {
+  steps.forEach((step, i) => later(record, MOCK_STEP_MS * (i + 1), () => emit(record, step())));
+}
+
+const base = (r: QueryRecord) => ({
+  query_id: r.queryId,
+  conversation_id: r.conversationId,
+  question: r.question,
+});
+
+const progress = (r: QueryRecord, status: "analyzing" | "generating_sql" | "executing" | "cancelled"): Snapshot => ({
+  ...base(r),
+  status,
+});
+
+// ---------------------------------------------------------------------------
+// Luồng xử lý
+// ---------------------------------------------------------------------------
+
+/** Quyết định sau dry-run theo settings hiện hành (safety_and_hitl.md). */
+function decideAfterDryRun(record: QueryRecord): Snapshot {
+  const { hitl_threshold_bytes, max_bytes_billed } = store.settings;
+  const bytes = record.estimatedBytes;
+  if (bytes > max_bytes_billed) {
+    return {
+      ...base(record),
+      status: "blocked",
+      error: {
+        code: "COST_LIMIT",
+        message: `Truy vấn cần quét khoảng ${formatMiB(bytes)}, vượt giới hạn ${formatMiB(max_bytes_billed)} cho phép.`,
+      },
+      estimated_bytes: bytes, // TODO(KT-03)
+    };
+  }
+  const needsApproval = bytes >= hitl_threshold_bytes;
+  if (needsApproval) scheduleExpiry(record);
+  return {
+    ...base(record),
+    status: needsApproval ? "awaiting_approval" : "ready",
+    sql: record.sql,
+    version: record.version,
+    estimated_bytes: bytes,
+    requires_approval: needsApproval,
+  };
+}
+
+/** G-02: hết hạn duyệt → cancelled. TODO(KT-05): BE #18 chưa chốt cách gửi lý do hết hạn. */
+function scheduleExpiry(record: QueryRecord): void {
+  const ttl = record.scenario.approvalTtlMs ?? APPROVAL_TTL_MINUTES * 60_000;
+  const version = record.version;
+  later(record, ttl, () => {
+    if (record.snapshot.status === "awaiting_approval" && record.version === version) {
+      emit(record, progress(record, "cancelled"));
+    }
+  });
+}
+
+function startFlow(record: QueryRecord): void {
+  const flow = record.flow;
+  switch (flow.kind) {
+    case "sql":
+      runSteps(record, [() => progress(record, "generating_sql"), () => decideAfterDryRun(record)]);
+      return;
+    case "clarification":
+      runSteps(record, [
+        () => ({ ...base(record), status: "clarification", clarification_question: flow.question }),
+      ]);
+      return;
+    case "error": {
+      const final = (): Snapshot => ({
+        ...base(record),
+        status: flow.status,
+        error: flow.error,
+        ...(flow.estimatedBytes !== undefined ? { estimated_bytes: flow.estimatedBytes } : {}),
+      });
+      runSteps(
+        record,
+        flow.afterGeneratingSql ? [() => progress(record, "generating_sql"), final] : [final],
+      );
+      return;
+    }
+  }
+}
+
+function createRecord(question: string, conversationId: string, scenario: MockScenario, flow: MockFlow): QueryRecord {
+  const record: QueryRecord = {
+    queryId: nextId("q"),
+    conversationId,
+    question,
+    scenario,
+    flow,
+    snapshot: { query_id: "", conversation_id: conversationId, question, status: "analyzing" },
+    version: 1,
+    sql: flow.kind === "sql" ? flow.sql : "",
+    estimatedBytes: flow.kind === "sql" ? flow.estimatedBytes : 0,
+    result: flow.kind === "sql" ? flow.result : null,
+    listeners: new Set(),
+    timers: new Set(),
+  };
+  record.snapshot = progress(record, "analyzing");
+  store.queries.set(record.queryId, record);
+  return record;
+}
+
+const WRITE_SQL = /\b(insert|update|delete|merge|drop|create|alter|truncate|grant|revoke|call|execute)\b/i;
+const SENSITIVE_SQL = /\b(email|first_name|last_name|street_address|postal_code|latitude|longitude|ip_address|cost)\b/i;
+
+// ---------------------------------------------------------------------------
+// Dữ liệu hội thoại mẫu (cho thanh lịch sử)
+// ---------------------------------------------------------------------------
+
+function seedCompleted(conversation: ConversationRecord, question: string, flow: SqlFlow, scenario: MockScenario): void {
+  const record = createRecord(question, conversation.id, scenario, flow);
+  record.snapshot = {
+    ...base(record),
+    status: "completed",
+    sql: flow.sql,
+    version: 1,
+    estimated_bytes: flow.estimatedBytes,
+    result: flow.result,
+  };
+  conversation.queryIds.push(record.queryId);
+}
+
+function seedConversations(): void {
+  const clar = getScenario("CLAR");
+  const ts = getScenario("TS");
+  if (clar.flow.kind !== "clarification" || ts.flow.kind !== "sql") return;
+
+  const c1: ConversationRecord = { id: nextId("c"), title: ts.question, queryIds: [], updatedAt: Date.now() - 3_600_000 };
+  store.conversations.set(c1.id, c1);
+  seedCompleted(c1, ts.question, ts.flow, ts);
+
+  const c2: ConversationRecord = { id: nextId("c"), title: clar.question, queryIds: [], updatedAt: Date.now() - 1_800_000 };
+  store.conversations.set(c2.id, c2);
+  const ask = createRecord(clar.question, c2.id, clar, clar.flow);
+  ask.snapshot = { ...base(ask), status: "clarification", clarification_question: clar.flow.question };
+  c2.queryIds.push(ask.queryId);
+  if (clar.flow.followUp.kind === "sql") {
+    seedCompleted(c2, "Theo quốc gia – năm nay", clar.flow.followUp, clar);
+  }
+}
+
+seedConversations();
+
+// ---------------------------------------------------------------------------
+// Kiểm tra body Admin
+// ---------------------------------------------------------------------------
+
+const SCHEMA_PATCH_FIELDS = ["business_name_vi", "description_vi", "sample_values", "is_allowed"] as const;
+const SETTINGS_FIELDS = ["hitl_threshold_bytes", "max_bytes_billed", "low_stock_threshold"] as const;
+
+function invalid(message: string): never {
+  fail(422, "INVALID_REQUEST", message);
+}
+
+function applySchemaPatch(item: AdminSchemaItem, body: AdminSchemaPatch, user: Me): AdminSchemaItem {
+  const keys = Object.keys(body).filter((k) => k !== "id");
+  if (keys.length === 0) invalid("Cần ít nhất một trường thay đổi.");
+  const unknown = keys.find((k) => !(SCHEMA_PATCH_FIELDS as readonly string[]).includes(k));
+  if (unknown) invalid(`Trường "${unknown}" không được phép cập nhật.`);
+  if (body.business_name_vi !== undefined && typeof body.business_name_vi !== "string") invalid("Tên nghiệp vụ phải là chuỗi.");
+  if (body.description_vi !== undefined && typeof body.description_vi !== "string") invalid("Mô tả phải là chuỗi.");
+  if (
+    body.sample_values !== undefined &&
+    (!Array.isArray(body.sample_values) || body.sample_values.some((v) => typeof v !== "string"))
+  ) {
+    invalid("Giá trị mẫu phải là danh sách chuỗi.");
+  }
+  if (body.is_allowed !== undefined && typeof body.is_allowed !== "boolean") invalid("is_allowed phải là true/false.");
+  if (body.is_allowed === true && PROTECTED_COLUMN_IDS.has(item.id)) {
+    fail(403, "ACCESS_DENIED", "Không thể bật cột nhạy cảm/giá vốn theo chính sách.");
+  }
+  return {
+    ...item,
+    ...(body.business_name_vi !== undefined ? { business_name_vi: body.business_name_vi } : {}),
+    ...(body.description_vi !== undefined ? { description_vi: body.description_vi } : {}),
+    ...(body.sample_values !== undefined ? { sample_values: [...body.sample_values] } : {}),
+    ...(body.is_allowed !== undefined ? { is_allowed: body.is_allowed } : {}),
+    updated_by: user.id,
+    updated_at: new Date().toISOString(),
+  };
+}
+
+function applySettingsPatch(current: AdminSettings, body: AdminSettingsPatch): AdminSettings {
+  const keys = Object.keys(body);
+  if (keys.length === 0) invalid("Cần ít nhất một trường thay đổi.");
+  const unknown = keys.find((k) => !(SETTINGS_FIELDS as readonly string[]).includes(k));
+  if (unknown) invalid(`Trường "${unknown}" không được phép cập nhật.`);
+  for (const key of SETTINGS_FIELDS) {
+    const value = body[key];
+    if (value !== undefined && !(Number.isSafeInteger(value) && value > 0)) {
+      invalid("Giá trị cấu hình phải là số nguyên dương.");
+    }
+  }
+  const merged: AdminSettings = { ...current, ...body };
+  if (merged.hitl_threshold_bytes > merged.max_bytes_billed) {
+    invalid("Ngưỡng cần duyệt phải nhỏ hơn hoặc bằng trần dung lượng quét.");
+  }
+  return merged;
+}
+
+// ---------------------------------------------------------------------------
+// ApiClient
+// ---------------------------------------------------------------------------
+
+const LOG_CURSOR_PREFIX = "mock-cursor-";
+
+export const mockApi: ApiClient = {
+  mode: "mock",
+
+  async getMe() {
+    return { ...(await enter()) };
+  },
+
+  async plan(body) {
+    await enter();
+    const question = typeof body.question === "string" ? body.question.trim() : "";
+    if (question === "") invalid("Câu hỏi không được để trống.");
+
+    let conversation: ConversationRecord;
+    if (body.conversation_id) {
+      const found = store.conversations.get(body.conversation_id);
+      if (!found) fail(404, "NOT_FOUND", "Không tìm thấy hội thoại.");
+      conversation = found;
+    } else {
+      conversation = { id: nextId("c"), title: question.slice(0, 80), queryIds: [], updatedAt: Date.now() };
+      store.conversations.set(conversation.id, conversation);
+    }
+
+    // Lượt trước đang hỏi làm rõ → câu này là câu trả lời, dùng luồng followUp của kịch bản đó.
+    const lastId = conversation.queryIds[conversation.queryIds.length - 1];
+    const last = lastId ? store.queries.get(lastId) : undefined;
+    let scenario: MockScenario;
+    let flow: MockFlow;
+    if (last && last.snapshot.status === "clarification" && last.flow.kind === "clarification") {
+      scenario = last.scenario;
+      flow = last.flow.followUp;
+    } else {
+      scenario = matchScenario(question);
+      flow = scenario.flow;
+    }
+
+    const record = createRecord(question, conversation.id, scenario, flow);
+    conversation.queryIds.push(record.queryId);
+    startFlow(record);
+    return { query_id: record.queryId, conversation_id: conversation.id, status: "analyzing" };
+  },
+
+  async getQuery(queryId) {
+    await enter();
+    return getRecord(queryId).snapshot;
+  },
+
+  async subscribe(queryId, onSnapshot, signal) {
+    await enter();
+    const record = getRecord(queryId);
+    if (signal?.aborted) return null;
+    // Như SSE thật: gửi trạng thái hiện tại ngay khi kết nối.
+    onSnapshot(record.snapshot);
+    if (isStreamEnd(record.snapshot)) return record.snapshot;
+
+    return new Promise<Snapshot | null>((resolve) => {
+      const onAbort = () => {
+        record.listeners.delete(listener);
+        resolve(null);
+      };
+      const listener: SnapshotListener = (snapshot) => {
+        onSnapshot(snapshot);
+        if (isStreamEnd(snapshot)) {
+          record.listeners.delete(listener);
+          signal?.removeEventListener("abort", onAbort);
+          resolve(snapshot);
+        }
+      };
+      record.listeners.add(listener);
+      signal?.addEventListener("abort", onAbort, { once: true });
+    });
+  },
+
+  async revise(queryId, body) {
+    await enter();
+    const record = getRecord(queryId);
+    const status = record.snapshot.status;
+    if (status !== "ready" && status !== "awaiting_approval") {
+      // TODO(KT-10): api_spec chưa nêu mã lỗi khi revise ngoài ready/awaiting_approval.
+      fail(409, "STALE_PLAN", "Lượt hỏi không còn ở trạng thái sửa được SQL.");
+    }
+    if (body.version !== record.version) fail(409, "STALE_PLAN", "Đã có phiên bản SQL mới, vui lòng xem lại.");
+    const sql = typeof body.sql === "string" ? body.sql.trim() : "";
+    if (sql === "") invalid("SQL không được để trống.");
+
+    clearTimers(record);
+    record.version += 1;
+    record.sql = sql;
+
+    // O-01 + chính sách quyền: chặn trước dry-run.
+    if (WRITE_SQL.test(sql) || SENSITIVE_SQL.test(sql)) {
+      const message = WRITE_SQL.test(sql)
+        ? "QueryPilot chỉ hỗ trợ đọc và phân tích dữ liệu, không thể thêm, sửa hoặc xóa."
+        : "Bạn không có quyền xem cột này.";
+      const analyzing = emit(record, progress(record, "analyzing"));
+      runSteps(record, [() => ({ ...base(record), status: "blocked", error: { code: "ACCESS_DENIED", message } })]);
+      return analyzing;
+    }
+
+    // Mock ước tính lại: SQL có lọc created_ym và kịch bản có bản sửa → dùng số của bản sửa.
+    const flow = record.flow;
+    if (flow.kind === "sql" && flow.revised && /\bcreated_ym\b/i.test(sql)) {
+      record.estimatedBytes = flow.revised.estimatedBytes;
+      record.result = flow.revised.result;
+    }
+    const analyzing = emit(record, progress(record, "analyzing"));
+    runSteps(record, [() => progress(record, "generating_sql"), () => decideAfterDryRun(record)]);
+    return analyzing;
+  },
+
+  async execute(body) {
+    await enter();
+    const record = getRecord(body.query_id);
+    const current = record.snapshot;
+    if (body.version !== record.version) fail(409, "STALE_PLAN", "Đã có phiên bản SQL mới, vui lòng xem lại.");
+    // Execute lặp lại cùng phiên bản → trả snapshot hiện hành (kể cả cancelled do hết hạn — KT-05).
+    if (current.status === "executing" || current.status === "completed" || current.status === "cancelled") {
+      return current;
+    }
+    if (current.status === "awaiting_approval" && body.approved !== true) {
+      fail(409, "APPROVAL_REQUIRED", "Truy vấn này cần được xác nhận trước khi chạy.");
+    }
+    if (current.status !== "ready" && current.status !== "awaiting_approval") {
+      // TODO(KT-10): api_spec chưa nêu mã lỗi khi execute ở trạng thái khác ready/awaiting_approval.
+      fail(409, "STALE_PLAN", "Lượt hỏi không ở trạng thái có thể chạy.");
+    }
+
+    clearTimers(record);
+    const executing = emit(record, progress(record, "executing"));
+    const result = record.result;
+    later(record, MOCK_STEP_MS * 2, () => {
+      emit(
+        record,
+        result
+          ? {
+              ...base(record),
+              status: "completed",
+              sql: record.sql,
+              version: record.version,
+              estimated_bytes: record.estimatedBytes,
+              result,
+            }
+          : {
+              ...base(record),
+              status: "failed",
+              error: { code: "INTERNAL_ERROR", message: "Hệ thống gặp lỗi khi xử lý, vui lòng thử lại." },
+            },
+      );
+    });
+    return executing;
+  },
+
+  async cancel(queryId, body) {
+    await enter();
+    const record = getRecord(queryId);
+    const status = record.snapshot.status;
+    if (body.version !== record.version) fail(409, "STALE_PLAN", "Đã có phiên bản SQL mới, vui lòng xem lại.");
+    if (status === "cancelled") return record.snapshot;
+    if (status !== "ready" && status !== "awaiting_approval") {
+      // TODO(KT-10): api_spec chỉ nói cancel thành công ở ready/awaiting_approval.
+      fail(409, "STALE_PLAN", "Lượt hỏi không còn ở trạng thái hủy được.");
+    }
+    clearTimers(record);
+    return emit(record, progress(record, "cancelled"));
+  },
+
+  async listConversations() {
+    await enter();
+    const items: ConversationSummary[] = [...store.conversations.values()]
+      .sort((a, b) => b.updatedAt - a.updatedAt)
+      .map(({ id, title }) => ({ id, title }));
+    return { items };
+  },
+
+  async getConversation(conversationId) {
+    await enter();
+    const conversation = store.conversations.get(conversationId);
+    if (!conversation) fail(404, "NOT_FOUND", "Không tìm thấy hội thoại.");
+    return {
+      id: conversation.id,
+      turns: conversation.queryIds.map((id) => getRecord(id).snapshot),
+    };
+  },
+
+  async sendFeedback(body) {
+    await enter();
+    const record = getRecord(body.query_id);
+    if (body.rating !== "up" && body.rating !== "down") invalid("Đánh giá phải là up hoặc down.");
+    if (record.snapshot.status !== "completed") {
+      // TODO(KT-10): api_spec chỉ nói upsert cho query đã hoàn thành, chưa nêu mã lỗi.
+      invalid("Chỉ đánh giá được câu trả lời đã hoàn thành.");
+    }
+    store.feedback.set(record.queryId, body.rating);
+  },
+
+  async getLogs(cursor) {
+    await enterAdmin();
+    let offset = 0;
+    if (cursor) {
+      const parsed = cursor.startsWith(LOG_CURSOR_PREFIX) ? Number(cursor.slice(LOG_CURSOR_PREFIX.length)) : NaN;
+      if (!Number.isSafeInteger(parsed) || parsed < 0) invalid("Con trỏ phân trang không hợp lệ.");
+      offset = parsed;
+    }
+    const items = store.logs.slice(offset, offset + LOGS_PAGE_SIZE);
+    const nextOffset = offset + LOGS_PAGE_SIZE;
+    return {
+      items,
+      next_cursor: nextOffset < store.logs.length ? `${LOG_CURSOR_PREFIX}${nextOffset}` : null,
+    };
+  },
+
+  async getAdminSchema() {
+    await enterAdmin();
+    return { items: store.schema.map((item) => ({ ...item, sample_values: [...item.sample_values] })) };
+  },
+
+  async patchAdminSchema(body) {
+    const user = await enterAdmin();
+    const index = store.schema.findIndex((item) => item.id === body.id);
+    if (index === -1) fail(404, "NOT_FOUND", "Không tìm thấy bản ghi schema.");
+    const updated = applySchemaPatch(store.schema[index], body, user);
+    store.schema[index] = updated;
+    return { ...updated };
+  },
+
+  async getAdminSettings() {
+    await enterAdmin();
+    return { ...store.settings };
+  },
+
+  async patchAdminSettings(body) {
+    await enterAdmin();
+    store.settings = applySettingsPatch(store.settings, body);
+    return { ...store.settings };
+  },
+};
