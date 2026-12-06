@@ -1,0 +1,60 @@
+# Plan — Khung QueryPilot-FE (FE #1)
+
+- **Spec:** `docs/superpowers/specs/2026-12-06-fe-skeleton-design.md` · **Nhánh:** `feat/fe-skeleton` · **Hạn:** 08/12/2026
+- **Nguyên tắc:** Claude viết code theo từng bước, dừng sau mỗi nhóm để Hân chạy lệnh kiểm tra. **Hân tự chạy mọi lệnh npm/git, tự commit và push.** Không sửa `README.md`, `CLAUDE.md`, `AGENTS.md`, `scripts/`, `.agents/`, `pr-governance.yml`, `WORKLOG.md`, `PROGRESS.md`, `.ai-log/`. Không `--no-verify`, không `--force`.
+- **Kiểm tra chuẩn sau mỗi bước có code:** `npm run lint` và `npm run build` xanh; `git status` không có `.env`, `node_modules/`, `.next/`.
+- **Commit:** có thể commit nhỏ theo từng bước dưới đây, hoặc gộp 1 commit/bước lớn theo file 09. Push sau mỗi bước lớn.
+
+## B0 — Spec + Plan (06/12)
+| # | Việc | File | Kiểm tra | Commit gợi ý |
+|---|---|---|---|---|
+| 0.1 | Spec + plan | 2 file trong `docs/superpowers/` | Hân đọc và duyệt | `docs(fe): spec và plan khung FE theo api_spec (#1)` |
+
+## B1 — Khởi tạo + kiểu dữ liệu + lớp API + mock + CI (checkbox 1, 06/12 tối – 07/12 sáng)
+| # | Việc | File | Kiểm tra | Commit gợi ý |
+|---|---|---|---|---|
+| 1.1 | Hân tạo dự án tạm: `cd D:\QueryPilot; npx create-next-app@latest fe-tmp --ts --eslint --tailwind --app --src-dir --import-alias "@/*" --use-npm` (nếu được hỏi thêm tùy chọn khác: chọn mặc định, không bật Turbopack/React Compiler nếu không chắc) | `D:\QueryPilot\fe-tmp` | `cd fe-tmp; npm run build` xanh | — |
+| 1.2 | Chép vào repo: `package.json`, `package-lock.json`, `tsconfig.json`, `next.config.ts`, `eslint.config.mjs`, `postcss.config.mjs`, `src/`, `public/`. **Không chép** `README.md`, `.gitignore`, `AGENTS.md`, `CLAUDE.md`, `.git/`, `node_modules/`, `.next/`, `next-env.d.ts`. Đổi `name` trong `package.json` thành `querypilot-fe` | các file trên | `npm install`; `npm i recharts @supabase/supabase-js`; `npm run lint`; `npm run build` | `chore(fe): khởi tạo Next.js App Router, TypeScript, Tailwind, Recharts, supabase-js (#1)` |
+| 1.3 | Bổ sung `.gitignore` (chỉ dòng thiếu: `*.pem`, `npm-debug.log*`, `yarn-debug.log*`, `yarn-error.log*`, `.pnpm-debug.log*`, `.vercel`); tạo `.env.example` (4 biến, giá trị rỗng, `NEXT_PUBLIC_API_MODE=mock`) | `.gitignore`, `.env.example` | `git diff .gitignore` chỉ có dòng thêm | gộp vào 1.2 |
+| 1.4 | Kiểu dữ liệu theo api_spec | `src/types/api.ts` | `npx tsc --noEmit`; đối chiếu tay từng trường với `api_spec.md` | `feat(fe): kiểu dữ liệu theo api_spec (#1)` |
+| 1.5 | Config + định dạng + nhãn cột. Hàm `formatUSD`, `formatPct`, `formatBytes` nhận `number \| string` (Decimal/số lớn trả chuỗi theo api_spec); tỷ lệ nhận theo hậu tố `_pct`, giá trị 0–100, không nhân 100 (TODO KT-07) | `src/lib/config.ts`, `src/lib/format.ts`, `src/lib/columns.ts` | lint/build; trang dev 1.9 hiển thị đúng `"12345.678"` → `$12,345.68`, `12.34` (cột `_pct`) → `12.3%`, `"133245462"` → `127,07 MiB (133.245.462 byte)` | gộp vào 1.4 |
+| 1.6 | Interface + HTTP + SSE + bản real (khung) | `src/lib/api/{types,http,sse,real,index}.ts` | lint/build (chưa gọi BE thật) | `feat(fe): lớp API mock/real và đọc SSE bằng fetch (#1)` |
+| 1.7 | Mock: kịch bản A…EXPIRE, giả lập SSE, kiểm tra version/approved, ngưỡng byte | `src/lib/api/mock/{index,scenarios,control}.ts` | lint/build; trang dev 1.9 chạy từng mock | `feat(fe): bộ mock đủ trạng thái theo file 09 mục 4 (#1)` |
+| 1.8 | Mock Admin: ≥ 120 log, cursor, schema 7 bảng (cột QC-09 và giá vốn `is_allowed=false`), settings `52428800/209715200/3` | `src/lib/api/mock/admin-data.ts` | lint/build | gộp vào 1.7 |
+| 1.9 | Trang dev tạm liệt kê mock + nút giả lập lỗi HTTP (chỉ khi mode mock) | `src/app/(app)/dev/mocks/page.tsx` (tạm để ngoài guard đến B2), `src/components/ui/*` | `npm run dev` → mở `/dev/mocks`, bấm từng mock thấy chuỗi status đúng | gộp vào 1.7 |
+| 1.10 | CI: PR vào `develop` chạy `npm ci`, `npm run lint`, `npm run build`, Node 20, không có biến môi trường | `.github/workflows/ci.yml` | Sau khi push: tab Checks xanh | `chore(ci): kiểm tra lint và build trên PR (#1)` |
+| 1.11 | Push + mở **Draft PR** `feat(fe): khung Next.js, Supabase Auth và mock UI theo api_spec (#1)`, có `Closes #1` | — | CI xanh (Worklog check đỏ là bình thường đến B5) | — |
+
+## B2 — Supabase Auth + phân quyền (checkbox 2, 07/12)
+| # | Việc | File | Kiểm tra | Commit gợi ý |
+|---|---|---|---|---|
+| 2.1 | Client Supabase (tạo khi có đủ biến), mock auth (`analyst@demo`, `admin@demo`, mật khẩu `demo`, chỉ khi `mock` + thiếu Supabase), `misconfigured` ở `real` | `src/lib/auth/{supabase,mock-auth}.ts` | lint/build không có `.env` | `feat(auth): client Supabase và đăng nhập mock có điều kiện (#1)` |
+| 2.2 | `AuthProvider` (session, `me` từ `GET /auth/me`, đăng xuất) gắn vào root layout | `src/lib/auth/auth-context.tsx`, `src/app/layout.tsx` | lint/build | gộp vào 2.1 |
+| 2.3 | Trang `/login` (email + mật khẩu, lỗi tiếng Việt, gợi ý tài khoản mock khi mode mock) | `src/app/login/page.tsx` | sai mật khẩu → báo lỗi; đúng → `/chat` | `feat(auth): trang đăng nhập (#1)` |
+| 2.4 | Guard: `(app)/layout.tsx` (chưa đăng nhập → `/login?next=`), nav theo vai trò; `(app)/admin/layout.tsx` chặn Analyst; `src/app/page.tsx` chuyển hướng; đưa `/dev/mocks` vào sau guard | các layout + `page.tsx` | analyst không thấy "Quản trị", gõ `/admin/logs` thấy thông báo 403; admin thấy cả hai | `feat(auth): GET /auth/me và tách điều hướng Analyst/Admin (#1)` |
+| 2.5 | Xử lý 401: làm mới phiên 1 lần, lưu `qp:draft`, về `/login?next=`, khôi phục câu đang gõ | `src/lib/api/http.ts`, `ChatInput` (khung) | trang dev: giả lập 401 → về login, đăng nhập lại còn câu đang gõ | gộp vào 2.4 |
+| 2.6 | Thử chế độ `real` thiếu Supabase: đặt `NEXT_PUBLIC_API_MODE=real` trong `.env.local` | — | login báo thiếu cấu hình, không vào được; xóa `.env.local` sau khi thử | — |
+
+## B3 — Màn hỏi đáp (checkbox 3, 07/12 – 08/12 sáng)
+| # | Việc | File | Kiểm tra | Commit gợi ý |
+|---|---|---|---|---|
+| 3.1 | `useQueryTurn` (plan → subscribe → tự `execute approved:false` 1 lần ở `ready`, đo thời gian) + `useConversation` (giữ `conversation_id`, danh sách lượt) | `src/hooks/*` | lint/build | `feat(chat): quản lý lượt hỏi và hội thoại (#1)` |
+| 3.2 | Trang chat + `ChatInput` (khóa khi trống) + `TurnView` + `StatusBubble` cho các trạng thái tiến trình | `src/app/(app)/chat/**`, `src/components/chat/*` | mock A: thấy analyzing → generating_sql → ready → executing → completed | `feat(chat): màn hỏi đáp đa lượt (#1)` |
+| 3.3 | `ResultView`: Diễn giải → `ResultChart` (Recharts bar/line, tooltip) → `ResultTable` (định dạng, rỗng, ghi chú 1.000 dòng) → `InfoBar` + Xem SQL | `src/components/chat/Result*.tsx`, `InfoBar.tsx` | mock A (bar 26 dòng), TS (line), ONE (không biểu đồ), EMPTY (thông báo rỗng) | `feat(chat): bảng, biểu đồ và diễn giải kết quả (#1)` |
+| 3.4 | `ClarificationCard` + chip (TODO KT-01) | `ClarificationCard.tsx` | mock CLAR: bấm chip → lượt mới cùng `conversation_id` | `feat(chat): câu hỏi làm rõ và chip gợi ý (#1)` |
+| 3.5 | `ApprovalCard`: Xác nhận / Sửa SQL / Hủy, khóa nút khi gửi và khi chờ preview mới, xử lý 409 | `ApprovalCard.tsx` | mock B: xác nhận → completed; sửa → B-REV version 2 → ready; hủy → cancelled; EXPIRE → thông báo hết hạn; giả lập 409 | `feat(chat): thẻ duyệt HITL (#1)` |
+| 3.6 | `BlockedCard` (chip theo `error.code`, TODO KT-02/KT-03), `FailedCard` (Hỏi lại), thông báo 429 | `BlockedCard.tsx`, `FailedCard.tsx` | mock C, PII, WRITE, FAIL; giả lập 429 thấy số giây | `feat(chat): thẻ chặn và thẻ lỗi kèm gợi ý (#1)` |
+| 3.7 | `FeedbackButtons` (chỉ `completed`, đổi được 👍↔👎) + `ConversationSidebar` (GET /conversations, mở lại hội thoại, 404) | `FeedbackButtons.tsx`, `ConversationSidebar.tsx` | đánh giá → nút tô màu; mở hội thoại cũ thấy đúng thứ tự, hỏi tiếp được; giao diện mobile | `feat(chat): đánh giá câu trả lời và lịch sử hội thoại (#1)` |
+
+Sau B3 chụp màn hình từng mock để đính kèm PR.
+
+## B4 — Trang Admin (checkbox 4, 08/12)
+| # | Việc | File | Kiểm tra | Commit gợi ý |
+|---|---|---|---|---|
+| 4.1 | Nhật ký: `LogTable` + "Tải thêm" theo `next_cursor` + `LogSummaryCards` ("tính trên dữ liệu đã tải") | `src/app/(app)/admin/logs/page.tsx`, `src/components/admin/Log*.tsx` | 50 dòng/lần, tải tới hết thì nút ẩn; số thẻ thay đổi theo dữ liệu đã tải | `feat(admin): nhật ký truy vấn và thẻ tổng hợp (#1)` |
+| 4.2 | Schema: `SchemaTable` sửa mô tả/giá trị mẫu/bật tắt, lưu từng dòng, 403 khi bật cột nhạy cảm | `src/app/(app)/admin/schema/page.tsx`, `SchemaTable.tsx` | sửa mô tả → "Đã lưu" + `updated_at`; bật `users.email` → báo lỗi | `feat(admin): quản lý schema (#1)` |
+| 4.3 | Cấu hình: `SettingsForm` nhập MiB gửi byte, chặn `hitl > max`, 422, low stock mặc định 3 | `src/app/(app)/admin/settings/page.tsx`, `SettingsForm.tsx` | nhập ngưỡng duyệt > trần → báo lỗi, không gửi; lưu hợp lệ → giá trị mới | `feat(admin): cấu hình ngưỡng (#1)` |
+| 4.4 | Kiểm tra quyền lần cuối: Analyst bị chặn cả 3 trang; Admin vẫn dùng chat | — | đăng nhập lần lượt 2 tài khoản mock | — |
+
+## B5 — Kiểm chứng và gửi review (08/12 chiều, thread riêng)
+Đối chiếu spec/plan, bảng kiểm mock → AC, thêm dòng `WORKLOG.md` của repo FE, log AI thủ công, sửa mô tả PR + ảnh chụp, **Ready for review**, chờ Thành. Không tự merge.
