@@ -16,3 +16,4 @@
 - `2026-12-06 18:25` · `972fb14` (`feat/fe-skeleton`) **nghan** — docs(fe): bổ sung khoảng trống KT-10 vào spec (#1) · *1 file(s)*
 - `2026-12-06 18:53` · `b4d0fb2` (`feat/fe-skeleton`) **nghan** — feat(fe): trang xem nhanh bộ mock và thành phần UI cơ bản (#1) · *8 file(s)*
 - `2026-12-06 18:53` · `b11bfd6` (`feat/fe-skeleton`) **nghan** — chore(ci): kiểm tra lint và build trên PR vào develop (#1) · *2 file(s)*
+- `2026-12-06 19:23` · `7bde549` (`feat/fe-skeleton`) **nghan** — docs(worklog): ghi tiến độ FE #1 B0–B1 ngày 06/12 · *1 file(s)*
