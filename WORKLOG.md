@@ -11,3 +11,12 @@
 | :--- | :--- | :--- | :--- | :--- |
 | Nguyễn Tuấn Thành | Khởi tạo repository `QueryPilot-FE`, cấu hình luật Spec-Driven & Git Hooks tự động ghi `PROGRESS.md` + `.ai-log/` | ✅ Done | `README.md`, `CLAUDE.md`, `PROGRESS.md` | 1.0h |
 | Nguyễn Tuấn Thành | Bổ sung cơ chế AI tự động chạy `setup_hooks` khi mới clone, chặn push thẳng `main`/`develop` và bot kiểm tra `WORKLOG.md` trên PR | ✅ Done | `.agents/rules/workflow-and-worklog.md`, `.github/workflows/pr-governance.yml` | 0.5h |
+
+---
+
+## 2026-12-06 (Sprint 1: FE #1 — khung Next.js và mock UI)
+
+| Thành viên | Công việc thực hiện | Trạng thái | Đầu ra / Bằng chứng | Thời lượng |
+| :--- | :--- | :--- | :--- | :--- |
+| Lê Ngọc Hân | [#1](https://github.com/thanhpro82/QueryPilot-FE/issues/1) B0: spec + plan khung FE theo `api_spec` (bảng Khoảng trống chờ BE KT-01 → KT-10) | ✅ Done | `docs/superpowers/specs/2026-12-06-fe-skeleton-design.md`, `docs/superpowers/plans/2026-12-06-fe-skeleton.md` | 2h |
+| Lê Ngọc Hân | [#1](https://github.com/thanhpro82/QueryPilot-FE/issues/1) Khởi tạo Next.js 16.5 + B1: kiểu dữ liệu theo `api_spec`, lớp API mock/real + SSE, bộ mock 13 kịch bản, dữ liệu Admin, trang `/dev/mocks`, CI lint/build | 🔍 PR Draft | [PR #4](https://github.com/thanhpro82/QueryPilot-FE/pull/4) | 2h |
