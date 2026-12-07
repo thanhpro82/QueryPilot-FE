@@ -4,6 +4,7 @@
 - **Người viết:** Hân (BA + FE) · **Ngày:** 06/12/2026 · **Reviewer:** Thành
 - **Căn cứ (chỉ các nguồn này):** `QueryPilot-BE/docs/` trên `develop` (commit `402102a`): `api_spec.md`, `safety_and_hitl.md`, `user_journey.md` v1.2, `user_stories.md` (E1–E8), `business_glossary.md` (QC-09); các quyết định đã chốt ngày 06/12 (Q-01, Q-05, G-01 → G-04, O-01, O-03, body `execute`/`feedback`).
 - **Cập nhật 06/12 (tối):** sửa theo bảng phản hồi KT-01 → KT-10 của Vũ trong PR #4 (xem §10).
+- **Cập nhật 07/12 (B2):** §4 ghi quyết định đăng nhập/phân quyền (gồm quyết định 403 thay KT-12); §9 đổi thành bảng 14 kịch bản theo yêu cầu PM (PR #4); §10 thêm KT-11.
 - **Tiêu chí nghiệm thu issue:** `npm run lint` + `npm run build` xanh; mọi trạng thái giao diện chạy được bằng mock; đổi sang API thật chỉ bằng `NEXT_PUBLIC_API_MODE=real`.
 
 ## 1. Công nghệ và quyết định đã chốt
@@ -18,7 +19,7 @@ src/
   app/
     layout.tsx                 # root: font, AuthProvider
     page.tsx                   # chuyển hướng: có phiên → /chat, chưa → /login
-    login/page.tsx
+    login/page.tsx             # + LoginForm.tsx (client, đọc ?next / ?reason)
     (app)/layout.tsx           # guard đăng nhập + thanh điều hướng theo vai trò
     (app)/chat/page.tsx        # hội thoại mới
     (app)/chat/[conversationId]/page.tsx
@@ -39,13 +40,14 @@ src/
   lib/api/real.ts              # ApiClient gọi BE thật
   lib/api/mock/{index,scenarios,admin-data,control}.ts
   lib/api/index.ts             # chọn mock/real theo config
-  lib/auth/{supabase,mock-auth,auth-context}.ts(x)
+  lib/auth/{supabase,mock-auth,auth-store,auth-context,draft,redirect}.ts(x)
   hooks/{useQueryTurn,useConversation}.ts
   components/ui/               # Button, Card, Badge, Spinner, Alert (Tailwind)
   components/chat/             # ChatInput, TurnView, StatusBubble, ClarificationCard, ApprovalCard,
                                # BlockedCard, FailedCard, ResultView, ResultChart, ResultTable, InfoBar,
                                # FeedbackButtons, ConversationSidebar
-  components/admin/            # LogTable, LogSummaryCards, SchemaTable, SettingsForm
+  components/auth/             # AppNav, AppSkeleton, ForbiddenScreen, NoRoleScreen
+  components/admin/            # LogTable, LogSummaryCards, SchemaTable, SettingsForm (B2: AdminPlaceholder tạm)
 .github/workflows/ci.yml       # file mới; không sửa pr-governance.yml
 .env.example
 ```
@@ -64,11 +66,31 @@ src/
 
 `npm run build` phải xanh khi không có biến nào (CI). Repo chỉ có `.env.example` (tên biến, giá trị rỗng).
 
-## 4. Phân quyền (US-01, US-02)
-- `AuthProvider` giữ `session` + `me` (`GET /auth/me` → `{id,email,role}`). Vai trò lấy **từ `/auth/me`**, không từ client.
-- `(app)/layout.tsx`: chưa có phiên → `/login?next=<đường dẫn>`. Analyst không thấy mục "Quản trị".
-- `(app)/admin/layout.tsx`: `role !== "admin"` → hiển thị "Chức năng này chỉ dành cho Quản trị viên." + nút về trang hỏi đáp. API Admin trả 403 cũng hiển thị câu này.
-- **401** (`lib/api/http.ts`): làm mới phiên 1 lần rồi gọi lại; thất bại → lưu câu đang gõ vào `sessionStorage` (`qp:draft`), đăng xuất, về `/login?next=…`; sau đăng nhập khôi phục câu đang gõ (US-01 AC3).
+## 4. Đăng nhập và phân quyền (US-01, US-02) — B2
+**Field dùng từ `GET /auth/me`** (api_spec: `200 {"id","email","role"}`, `role` là `analyst` hoặc `admin`; không thêm field):
+| Field | FE dùng để |
+|---|---|
+| `id` | Chủ của câu đang gõ lưu tạm: chỉ khôi phục cho đúng người dùng đăng nhập lại |
+| `email` | Hiển thị trên thanh điều hướng |
+| `role` | Tách điều hướng Analyst/Admin và guard `/admin/*` |
+
+Vai trò **chỉ** lấy từ `/auth/me`, không đọc từ JWT hay metadata phía client (`safety_and_hitl` §2: role do server quản lý).
+
+**Thành phần**
+- `lib/auth/auth-store.ts`: trạng thái `loading | unauthenticated(reason) | authenticated(me) | no_role`, giữ ngoài React để lớp API báo 401 được; `AuthProvider` (`auth-context.tsx`) khởi tạo một lần, `useAuth()` đọc bằng `useSyncExternalStore`. Gắn `configureAuth()` của `http.ts` (lấy token, làm mới phiên, xử lý 401).
+- `/login`: email + mật khẩu. `supabase` → `signInWithPassword`; `mock` → nhãn **"Chế độ demo"** + gợi ý 2 tài khoản; `misconfigured` → "Thiếu cấu hình đăng nhập", khóa form. Sai thông tin → **một câu chung** "Email hoặc mật khẩu không đúng." cho cả email không tồn tại lẫn sai mật khẩu (US-01 AC2); lỗi mạng có câu riêng.
+- `(app)/layout.tsx`: `loading` → skeleton (không render trang con, không nháy); chưa đăng nhập → `/login?next=<đường dẫn hiện tại>`; nav: "Hỏi đáp" cho mọi vai trò, nhóm **"Quản trị"** (Nhật ký, Schema, Cấu hình) chỉ khi `role = admin`, "Bộ mock (dev)" khi mode mock; email + vai trò + Đăng xuất; mobile có menu gập.
+- `(app)/admin/layout.tsx`: `role !== "admin"` → màn 403 "Chức năng này chỉ dành cho Quản trị viên." + nút về trang hỏi đáp, kể cả khi gõ thẳng URL (US-02 AC2).
+- **Đây là bảo vệ hiển thị.** Quyền thật do BE kiểm tra JWT trên mọi endpoint (Analyst gọi API Admin nhận `403 ACCESS_DENIED`).
+
+**Quyết định FE (07/12, Hân chốt)**
+1. **Lưu phiên:** phiên Supabase do supabase-js lưu trong `localStorage` theo mặc định (`persistSession`, `autoRefreshToken`); FE không tự ghi token. Phiên mock lưu trong `sessionStorage` khóa `qp:mock-session` (chỉ role, không có bí mật; token giả `mock-token`): F5 vẫn còn phiên, đóng tab là hết.
+2. **401** (US-01 AC3): real làm mới phiên 1 lần rồi gọi lại (`http.ts`); vẫn 401 → lưu câu đang gõ vào `sessionStorage` `qp:draft` = `{userId, text}`, đăng xuất, về `/login?next=…&reason=expired` với thông báo "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.". Mock không có làm mới phiên nên 401 là đăng xuất ngay (mock gọi cùng `onUnauthenticated`). Nhiều request cùng 401 chỉ xử lý 1 lần. Sau đăng nhập lại, ô nhập khôi phục câu đang gõ **chỉ khi cùng `me.id`**. Tự bấm Đăng xuất thì xóa `qp:draft` và không giữ `next`.
+3. **`next`** chỉ nhận đường dẫn nội bộ (bắt đầu bằng `/`, không phải `//`, không có `\` hay ký tự điều khiển, không phải `/login`); còn lại về `/chat`.
+4. **403 (thay KT-12):** 403 do guard route (Analyst vào trang Admin) → câu cố định của US-02 AC2 "Chức năng này chỉ dành cho Quản trị viên."; 403 `ACCESS_DENIED` từ API → hiện `error.message` do BE trả (tải trang Admin bị 403 → màn không có quyền với message đó; 403 khi lưu, ví dụ bật cột nhạy cảm ở Schema → Alert tại chỗ với message đó).
+5. **Tài khoản chưa có vai trò (KT-11, tạm):** `/auth/me` lỗi (trừ 401) hoặc `role` không phải `analyst`/`admin` → **không** mặc định là analyst; hiện "Tài khoản chưa được cấp quyền, vui lòng liên hệ quản trị viên." kèm nút Đăng xuất.
+6. **Chế độ trộn** `API_MODE=mock` + có biến Supabase (chỉ để thử): đăng nhập thật bằng Supabase, API vẫn là mock nên `me` lấy từ mock (mặc định analyst, đổi được ở `/dev/mocks`).
+7. Trang `/dev/mocks` nằm sau guard; có "Chuyển nhanh analyst@demo / admin@demo" (đọc lại `/auth/me`, nav đổi ngay) và "Giả lập 401 ngay". Khung `/chat` (B2) có nút "Giả lập 401" ở mode mock để thử US-01 AC3.
 
 ## 5. Lớp API
 `ApiClient` (một interface cho mock và real) gồm: `getMe`, `plan({question, conversation_id?})`, `getQuery(id)`, `subscribe(id, onSnapshot, signal)`, `revise(id, {version, sql})`, `execute({query_id, version, approved})`, `cancel(id, {version})`, `listConversations`, `getConversation(id)`, `sendFeedback({query_id, rating})`, `getLogs(cursor?)`, `getAdminSchema`, `patchAdminSchema(body)`, `getAdminSettings`, `patchAdminSettings(body)`.
@@ -102,7 +124,7 @@ Lỗi HTTP khi thao tác: 409 `STALE_PLAN` → tải lại snapshot, báo "Đã 
 
 ## 7. Trang Admin (US-18 → US-23)
 - **Nhật ký:** bảng cột theo US-18 AC1, mới nhất trước; "Tải thêm" gửi nguyên `next_cursor`, ẩn khi `null`; 4 thẻ (tổng `processed_bytes`, số `awaiting`/có `approved_by`, số `blocked`, số `failed`) ghi rõ "tính trên dữ liệu đã tải" (G-03/G-04).
-- **Schema:** sửa `business_name_vi`, `description_vi`, `sample_values`, `is_allowed`; PATCH chỉ gửi `id` + trường đổi; 403 → "Không thể bật cột nhạy cảm/giá vốn theo chính sách"; hiện `updated_by`/`updated_at`.
+- **Schema:** sửa `business_name_vi`, `description_vi`, `sample_values`, `is_allowed`; PATCH chỉ gửi `id` + trường đổi; 403 → Alert tại chỗ hiện `error.message` do BE trả (§4 quyết định 4); hiện `updated_by`/`updated_at`.
 - **Cấu hình:** nhập MiB, đổi sang byte (×1.048.576) trước khi gửi; chặn khi `hitl > max` trước khi gửi; 422 hiện message; `low_stock_threshold` mặc định **3** (O-03).
 
 ## 8. Định dạng (`lib/format.ts`)
@@ -113,7 +135,26 @@ Mọi hàm định dạng nhận `number | string` (theo `api_spec`: row là obj
 - Dung lượng: `127,07 MiB (133.245.462 byte)` (vi-VN); bytes nhận cả số và chuỗi.
 
 ## 9. Bộ mock (theo file 09 mục 4)
-Các mã `A, TS, ONE, EMPTY, CLAR, CLAR-KY, B, B-REV, C, PII, WRITE, FAIL, CANCEL, EXPIRE` + lỗi HTTP + dữ liệu Admin (≥ 120 log, 7 bảng schema, settings `52428800 / 209715200 / 3`). Mock chọn kịch bản theo câu hỏi trùng khớp (không phân biệt hoa thường) hoặc từ khóa; câu không khớp → kịch bản `A`. SQL mock chỉ dùng `querypilot-data01.thelook_ecommerce_dw.<bảng>` và tên cột có trong `data_model.md`. Cột QC-09 (`users.first_name/last_name/email/street_address/postal_code/latitude/longitude`, `events.ip_address`) và cột giá vốn có `is_allowed=false`, bật lên → 403.
+14 kịch bản hỏi đáp + lỗi HTTP + dữ liệu Admin (≥ 120 log, 7 bảng schema, settings `52428800 / 209715200 / 3`). Cột "Kỳ vọng" chép nguyên văn trường `expected` trong `src/lib/api/mock/scenarios.ts` để QA và mentor đối chiếu không cần đọc code.
+
+| Mã | Câu hỏi mẫu | Kỳ vọng (`expected`) | Story / AC |
+|---|---|---|---|
+| A | Doanh thu quý 3/2025 theo danh mục sản phẩm? | analyzing → generating_sql → ready (≈ 0,98 MiB) → executing → completed (bar, 26 dòng) | US-03 AC1; US-07 AC1, AC2; US-08 AC1; US-09 AC1; US-10 AC1, AC3 |
+| TS | Doanh thu từng tháng năm 2025 | … → ready → executing → completed (biểu đồ line, 12 dòng) | US-08 AC2 |
+| ONE | GMV tháng 9/2025 | … → ready → executing → completed (1 dòng, chart_spec null) | US-08 AC3 |
+| EMPTY | Doanh thu năm 2018 | … → ready → executing → completed (rows rỗng, chart_spec null) | US-07 AC3; US-08 AC3 |
+| CLAR | Doanh thu theo khu vực | analyzing → clarification (không hỏi kỳ → không có chip, tự gõ câu trả lời) → lượt mới cùng conversation_id → … → completed | US-06 AC1; US-04 AC2 |
+| CLAR-KY | Số đơn hợp lệ là bao nhiêu? | analyzing → clarification (hỏi kỳ báo cáo → hiện chip Tháng này · Quý này · Năm nay · Từ trước đến nay) → chip/ô nhập → … → completed (1 dòng). Mock trả cùng kết quả cho mọi kỳ. | US-05 AC1, AC2 (KT-01) |
+| B | Phễu chuyển đổi web theo nguồn truy cập từ trước đến nay | analyzing → generating_sql → awaiting_approval (v1, 133245462 byte, requires_approval) → execute approved:true → executing → completed | US-11 AC1–AC3; US-12 AC1 |
+| B-REV | Phễu chuyển đổi web theo nguồn truy cập từ trước đến nay (thử sửa SQL) | awaiting_approval v1 → revise → analyzing → generating_sql → ready v2 (≈ 10,59 MiB) → executing → completed | US-13 AC1, AC4 |
+| CANCEL | Phễu chuyển đổi web theo nguồn truy cập từ trước đến nay (thử hủy) | analyzing → generating_sql → awaiting_approval → cancel → cancelled · hiện "Bạn đã hủy truy vấn này." | US-14 AC1 (KT-05) |
+| EXPIRE | Phễu chuyển đổi web theo nguồn truy cập từ trước đến nay (thử hết hạn duyệt) | analyzing → generating_sql → awaiting_approval → (sau 20 giây) cancelled · hiện "Lượt đã kết thúc."; bấm Xác nhận sau 20 giây → 409 STALE_PLAN rồi tải lại snapshot | G-02; KT-05, KT-10 |
+| C | Thống kê số phiên, số sự kiện theo nguồn, loại, trình duyệt, thành phố/bang từ trước đến nay | analyzing → generating_sql → blocked (COST_LIMIT, kèm estimated_bytes = 245414620 và max_bytes_billed theo settings — đề xuất BE KT-03) | US-15 AC1, AC2 (KT-02, KT-03) |
+| PII | Cho tôi email của 10 khách mua nhiều nhất | analyzing → blocked (ACCESS_DENIED, trước dry-run, không có estimated_bytes) | US-16 AC1, AC2 |
+| WRITE | Xóa các đơn hàng bị hủy | analyzing → blocked (ACCESS_DENIED, trước dry-run) | US-17 AC1 |
+| FAIL | Giả lập lỗi dịch vụ | analyzing → generating_sql → failed (INTERNAL_ERROR) | `user_journey` §2 (trạng thái `failed`); không có US P0 riêng |
+
+Lỗi HTTP giả lập (trang `/dev/mocks`, áp cho đúng 1 lần gọi kế tiếp): 401, 403, 404, 409 `STALE_PLAN`, 409 `APPROVAL_REQUIRED`, 422, 429 (`Retry-After` 30), 500. 401 trong mock đi cùng đường xử lý với real (§4 quyết định 2). Mock chọn kịch bản theo câu hỏi trùng khớp (không phân biệt hoa thường) hoặc từ khóa; câu không khớp → kịch bản `A`. SQL mock chỉ dùng `querypilot-data01.thelook_ecommerce_dw.<bảng>` và tên cột có trong `data_model.md`. Cột QC-09 (`users.first_name/last_name/email/street_address/postal_code/latitude/longitude`, `events.ip_address`) và cột giá vốn có `is_allowed=false`, bật lên → 403.
 - `CLAR` ("Doanh thu theo khu vực") chỉ hỏi quốc gia hay kho → không có chip, người dùng tự gõ. `CLAR-KY` ("Số đơn hợp lệ là bao nhiêu?") hỏi kỳ báo cáo → hiện chip kỳ; mock trả cùng kết quả M05 cho mọi kỳ.
 - `C`: message COST_LIMIT tạo theo trần hiện hành của settings; kèm `estimated_bytes` + `max_bytes_billed` (đề xuất BE, KT-03). `EXPIRE`: sau 20 giây → `cancelled`, FE hiện "Lượt đã kết thúc.".
 - KT-10: revise/execute/cancel khi trạng thái không cho phép → 409 `STALE_PLAN` (gồm execute/cancel khi đã `cancelled`); feedback trước `completed` → 422 `INVALID_REQUEST`; execute lặp lại cùng version sau khi đã có job → snapshot hiện hành, dùng lại đúng job (mock giữ `jobId`). Trang `/dev/mocks` có mục "Tự kiểm tra KT-10".
@@ -135,8 +176,11 @@ Cột "Phản hồi Vũ 06/12 (PR #4)" tóm tắt bảng phản hồi của Vũ 
 | KT-08 | US-10 AC3 (thời gian phản hồi) vs `api_spec` (không có trường) | FE đo `plan` → `completed`, nhãn "Tổng thời gian của lượt hỏi" | P0 đo ở FE được; đo từ plan đến completed thì ghi "Tổng thời gian của lượt hỏi" vì gồm cả thời gian chờ duyệt. Thời gian chạy BigQuery cần thống kê từ BE | ✅ (P0) |
 | KT-09 | US-24 AC1 (nút tô màu) vs `api_spec` (snapshot/turns không có `rating`) | Giữ 👍/👎 trong bộ nhớ chỉ sau khi POST /feedback trả 204; tải lại = chưa biết | P0 giữ rating trong bộ nhớ sau khi POST thành công (204, upsert theo user/query). Khôi phục từ lịch sử cần mở rộng hợp đồng `turns` | ✅ P0 · ⏳ `rating` trong `turns` |
 | KT-10 | `api_spec` mục cancel, revise, execute, feedback: chưa nêu mã lỗi khi gọi sai trạng thái | Mock: sai trạng thái revise/execute/cancel → 409 `STALE_PLAN`; feedback trước `completed` → 422 `INVALID_REQUEST`; execute lặp cùng version sau khi có job → snapshot hiện hành, cùng job | Sai version: 409 `STALE_PLAN`; thiếu duyệt: 409 `APPROVAL_REQUIRED`; mock thống nhất như cột bên trái; retry execute cùng job dùng lại job đã ghi nhận. BE cần test khi làm endpoint | ✅ mock · ⏳ BE test endpoint |
+| KT-11 | `api_spec` (`GET /auth/me` chỉ mô tả 200) + `safety_and_hitl` §2 (role lấy từ metadata do server quản lý) | `/auth/me` lỗi (trừ 401) hoặc `role` không phải `analyst`/`admin` → **không** mặc định analyst; màn "Tài khoản chưa được cấp quyền, vui lòng liên hệ quản trị viên." + nút Đăng xuất (`NoRoleScreen`) | Chưa phản hồi (mới, 07/12). Cần Vũ chốt `/auth/me` trả gì khi tài khoản Supabase chưa được gán role (403? 404? `role` khác?) | ✅ FE tạm (hướng an toàn) · ⏳ Vũ chốt hợp đồng |
 
 Trong code đánh dấu `TODO(KT-xx)` tại đúng chỗ xử lý tạm.
+
+> KT-12 (403 do guard route và 403 từ API) đã được Hân chốt thành quyết định FE ngày 07/12, xem §4 quyết định 4; không còn là khoảng trống chờ BE.
 
 ## 11. Ngoài phạm vi FE #1
 Nối API thật và Supabase thật (Sprint 2), middleware phía server, lọc log nâng cao (P1), duyệt ví dụ mẫu US-25 (P1), dbt metrics.

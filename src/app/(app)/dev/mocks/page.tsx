@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 /**
  * Trang dev tạm (plan 1.9): liệt kê và chạy thử từng mock, giả lập lỗi HTTP.
  * Chỉ tồn tại khi NEXT_PUBLIC_API_MODE=mock; ở real trả 404.
- * TODO(B2): đưa vào sau guard đăng nhập của (app)/layout.tsx.
+ * Nằm trong nhóm (app) nên đã đi sau guard đăng nhập của (app)/layout.tsx (B2).
  */
 export default function DevMocksPage() {
   if (!isMockMode) notFound();

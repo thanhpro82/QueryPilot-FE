@@ -1,7 +1,7 @@
 /**
  * Điều khiển bộ mock từ trang /dev/mocks (spec FE §5):
  * - đặt "lỗi HTTP cho lần gọi kế tiếp" (401/403/404/409/422/429/500),
- * - đổi người dùng mock (analyst/admin) cho tới khi B2 gắn đăng nhập mock.
+ * - người dùng mock hiện tại: do lớp đăng nhập (src/lib/auth) đặt khi đăng nhập/đăng xuất/đổi vai trò.
  * Chỉ có tác dụng khi NEXT_PUBLIC_API_MODE=mock.
  */
 
@@ -42,8 +42,8 @@ interface ControlState {
 
 const state: ControlState = {
   nextError: null,
-  // TODO(B2): mock-auth sẽ gọi setMockUser khi đăng nhập/đăng xuất. Tạm mặc định analyst.
-  currentUser: MOCK_USERS.analyst,
+  // Chưa đăng nhập; src/lib/auth gọi setMockUser khi đăng nhập/đăng xuất.
+  currentUser: null,
 };
 
 const listeners = new Set<() => void>();

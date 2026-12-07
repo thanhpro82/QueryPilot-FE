@@ -31,6 +31,7 @@ import {
   createSchemaItems,
   PROTECTED_COLUMN_IDS,
 } from "./admin-data";
+import { getAuthHooks } from "../http";
 import { getMockUser, takeNextMockError } from "./control";
 import { getScenario, matchScenario, type MockFlow, type MockScenario } from "./scenarios";
 
@@ -116,9 +117,16 @@ function nextId(prefix: string): string {
 async function enter(): Promise<Me> {
   await sleep(MOCK_LATENCY_MS);
   const injected = takeNextMockError();
-  if (injected) throw injected;
+  if (injected) {
+    // Đi đúng đường xử lý 401 như bản real (http.ts). Mock không có làm mới phiên → đăng xuất ngay.
+    if (injected.status === 401) getAuthHooks().onUnauthenticated();
+    throw injected;
+  }
   const user = getMockUser();
-  if (!user) fail(401, "UNAUTHENTICATED", "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.");
+  if (!user) {
+    getAuthHooks().onUnauthenticated();
+    fail(401, "UNAUTHENTICATED", "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.");
+  }
   return user;
 }
 

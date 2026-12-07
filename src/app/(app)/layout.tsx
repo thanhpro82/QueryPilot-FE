@@ -1,0 +1,38 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect, type ReactNode } from "react";
+import { AppNav } from "@/components/auth/AppNav";
+import { AppSkeleton } from "@/components/auth/AppSkeleton";
+import { NoRoleScreen } from "@/components/auth/NoRoleScreen";
+import { useAuth } from "@/lib/auth/auth-context";
+import { buildLoginUrl } from "@/lib/auth/redirect";
+
+/**
+ * Guard đăng nhập phía client (spec FE §1, §4). Đây là bảo vệ HIỂN THỊ để điều hướng đúng;
+ * bảo vệ dữ liệu nằm ở BE (mọi endpoint kiểm tra JWT, Analyst gọi API Admin nhận 403).
+ * - loading → skeleton, không render trang con (không nháy nội dung).
+ * - unauthenticated → /login?next=<đường dẫn hiện tại> (hết hạn thêm reason=expired; tự đăng xuất thì không giữ next).
+ * - no_role → màn "Tài khoản chưa được cấp quyền…" (KT-11).
+ */
+export default function AppLayout({ children }: { children: ReactNode }) {
+  const { state } = useAuth();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (state.status !== "unauthenticated") return;
+    const current = `${window.location.pathname}${window.location.search}`;
+    const next = state.reason === "signed_out" ? null : current;
+    router.replace(buildLoginUrl(next, state.reason === "expired" ? "expired" : null));
+  }, [state, router]);
+
+  if (state.status === "no_role") return <NoRoleScreen />;
+  if (state.status !== "authenticated") return <AppSkeleton />;
+
+  return (
+    <div className="flex flex-1 flex-col">
+      <AppNav me={state.me} />
+      <div className="flex flex-1 flex-col">{children}</div>
+    </div>
+  );
+}
