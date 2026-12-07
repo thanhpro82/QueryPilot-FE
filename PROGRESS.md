@@ -21,3 +21,4 @@
 - `2026-12-06 21:19` · `5ca9e5d` (`feat/fe-skeleton`) **nghan** — docs(worklog): ghi tiến độ FE #1 ngày 06/12 – sửa theo phản hồi KT, B2 chuyển 07/12 · *1 file(s)*
 - `2026-12-07 19:07` · `651bc5b` (`feat/fe-auth`) **nghan** — feat(fe): đăng nhập, /auth/me và phân quyền route Analyst/Admin (#1) · *30 file(s)*
 - `2026-12-07 19:58` · `e241a4a` (`feat/fe-auth`) **nghan** — docs(worklog): ghi số PR B2 (#5) và log AI · *1 file(s)*
+- `2026-12-07 22:06` · `b6473ec` (`feat/fe-auth`) **nghan** — fix(auth): xử lý /auth/me theo phản hồi review và chế độ trộn đọc app_metadata (#1) · *11 file(s)*
