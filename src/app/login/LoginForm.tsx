@@ -38,7 +38,10 @@ export function LoginForm() {
 
   // Đã có phiên (kể cả vừa đăng nhập xong) → về trang trước đó.
   useEffect(() => {
-    if (state.status === "authenticated" || state.status === "no_role") router.replace(next);
+    // Đã đăng nhập: chuyển trang; guard (app)/layout sẽ hiện đúng màn cho no_role / connection_error.
+    if (state.status === "authenticated" || state.status === "no_role" || state.status === "connection_error") {
+      router.replace(next);
+    }
   }, [state.status, next, router]);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {

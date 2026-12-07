@@ -8,7 +8,7 @@
 
 import { api, configureAuth, isApiError } from "@/lib/api";
 import { MOCK_USERS, setMockUser } from "@/lib/api/mock/control";
-import { apiMode, authMode } from "@/lib/config";
+import { authMode } from "@/lib/config";
 import type { Me, Role } from "@/types/api";
 import { clearDraft, saveDraftForUser } from "./draft";
 import {
@@ -25,8 +25,10 @@ export type AuthState =
   /** reason = "expired": bị đăng xuất do 401; "signed_out": tự bấm Đăng xuất; null: chưa có phiên. */
   | { status: "unauthenticated"; reason: "expired" | "signed_out" | null }
   | { status: "authenticated"; me: Me }
-  /** KT-11: đã có phiên nhưng /auth/me lỗi hoặc role không hợp lệ → không cho vào ứng dụng. */
-  | { status: "no_role" };
+  /** KT-11: /auth/me trả 403 ACCESS_DENIED, hoặc 200 với role ngoài analyst/admin. */
+  | { status: "no_role" }
+  /** KT-11: /auth/me lỗi mạng, 5xx (gồm 503), hoặc mã BE chưa mô tả (404/422/429). Chờ người dùng bấm "Thử lại". */
+  | { status: "connection_error" };
 
 export type SignInResult = { ok: true } | { ok: false; message: string };
 
@@ -73,28 +75,36 @@ function isValidMe(value: unknown): value is Me {
 }
 
 /**
- * Gọi GET /auth/me và cập nhật trạng thái.
- * TODO(KT-11): api_spec chưa nêu /auth/me trả gì khi tài khoản chưa được gán role.
- * Tạm thời theo hướng an toàn: lỗi (trừ 401) hoặc role không phải analyst/admin → "no_role",
- * KHÔNG mặc định là analyst.
+ * Gọi GET /auth/me và cập nhật trạng thái. KT-11 đã chốt theo phản hồi Vũ (PR #5):
+ * - 401 UNAUTHENTICATED → đăng xuất, về /login với "Phiên đăng nhập đã hết hạn".
+ * - 403 ACCESS_DENIED, hoặc 200 với role ngoài analyst/admin → "no_role" (KHÔNG mặc định analyst).
+ * - Lỗi mạng (status 0), 5xx (gồm 503) và mã BE chưa mô tả cho /auth/me (404/422/429) → "connection_error".
+ * Xử lý theo HTTP status; SERVICE_UNAVAILABLE chưa có trong api_spec nên không thêm vào ErrorCode.
  */
 async function loadMe(): Promise<void> {
   try {
     const me: unknown = await api.getMe();
     setState(isValidMe(me) ? { status: "authenticated", me } : { status: "no_role" });
   } catch (error) {
-    if (isApiError(error) && error.status === 401) {
-      // 401 đã được lớp API báo qua onUnauthenticated; nếu chưa (ví dụ lúc khởi tạo) thì về chưa đăng nhập.
-      if (state.status !== "unauthenticated") await clearSession(null);
+    const status = isApiError(error) ? error.status : 0;
+    if (status === 401) {
+      // Lớp API có thể đã xử lý qua onUnauthenticated; nếu chưa (ví dụ lúc khởi tạo) thì đăng xuất tại đây.
+      if (state.status !== "unauthenticated") await clearSession("expired");
       return;
     }
-    setState({ status: "no_role" });
+    setState(status === 403 ? { status: "no_role" } : { status: "connection_error" });
   }
 }
 
-/** Chế độ trộn (API mock + Supabase thật): API mock cần biết "người dùng mock" để trả /auth/me. */
-function syncMockUserForMixedMode(): void {
-  if (apiMode === "mock" && authMode === "supabase") setMockUser(MOCK_USERS.analyst);
+/**
+ * Nút "Thử lại" ở ConnectionErrorScreen gọi hàm này (và nút giả lập ở /dev/mocks).
+ * Không tự gọi lặp lại: mỗi lần bấm chỉ gọi /auth/me đúng một lần.
+ */
+export async function retryMe(): Promise<void> {
+  if (state.status === "unauthenticated") return;
+  handlingUnauthenticated = false;
+  setState(LOADING);
+  await loadMe();
 }
 
 async function clearSession(reason: "expired" | "signed_out" | null): Promise<void> {
@@ -174,7 +184,6 @@ export function initAuth(): void {
       setState({ status: "unauthenticated", reason: null });
       return;
     }
-    syncMockUserForMixedMode();
     void loadMe();
   });
 }
@@ -200,7 +209,6 @@ export async function signIn(email: string, password: string): Promise<SignInRes
     } catch {
       return { ok: false, message: LOGIN_NETWORK_MESSAGE };
     }
-    syncMockUserForMixedMode();
   }
 
   handlingUnauthenticated = false;
@@ -217,10 +225,13 @@ export async function signOut(): Promise<void> {
   await clearSession("signed_out");
 }
 
-/** Trang /dev/mocks: đổi nhanh analyst/admin (chỉ khi API mock). */
+/**
+ * Trang /dev/mocks: đổi nhanh analyst/admin. Chỉ ở mock thuần (authMode = "mock").
+ * Chế độ trộn: vai trò lấy từ app_metadata của phiên Supabase, không đổi được ở FE.
+ */
 export async function switchMockRole(role: Role): Promise<void> {
-  if (apiMode !== "mock") return;
-  if (authMode === "mock") saveMockSession(role);
+  if (authMode !== "mock") return;
+  saveMockSession(role);
   setMockUser(MOCK_USERS[role]);
   handlingUnauthenticated = false;
   await loadMe();

@@ -6,7 +6,7 @@
  */
 
 import type { ErrorCode, Me } from "@/types/api";
-import { DEFAULT_ERROR_MESSAGES } from "../http";
+import { DEFAULT_ERROR_MESSAGES, defaultCodeForStatus } from "../http";
 import { ApiError } from "../types";
 
 export interface MockHttpErrorPreset {
@@ -28,6 +28,10 @@ export const MOCK_HTTP_ERRORS: readonly MockHttpErrorPreset[] = [
   { key: "422", label: "422 INVALID_REQUEST", status: 422, code: "INVALID_REQUEST", message: "Câu hỏi không được để trống." },
   { key: "429", label: "429 RATE_LIMITED (Retry-After 30)", status: 429, code: "RATE_LIMITED", message: "Bạn đang gửi quá nhanh, vui lòng thử lại sau 30 giây.", retryAfter: 30 },
   { key: "500", label: "500 INTERNAL_ERROR", status: 500, code: "INTERNAL_ERROR", message: DEFAULT_ERROR_MESSAGES.INTERNAL_ERROR },
+  // 503: api_spec chưa có mã SERVICE_UNAVAILABLE → code theo HTTP status (defaultCodeForStatus), không thêm vào ErrorCode.
+  { key: "503", label: "503 (Supabase Auth chưa sẵn sàng)", status: 503, code: defaultCodeForStatus(503), message: DEFAULT_ERROR_MESSAGES.INTERNAL_ERROR },
+  // Lỗi mạng: giống ApiError status 0 mà http.ts tạo khi fetch thất bại.
+  { key: "network", label: "Lỗi mạng (không tới được BE)", status: 0, code: "INTERNAL_ERROR", message: "Không kết nối được máy chủ, vui lòng kiểm tra mạng." },
 ];
 
 export const MOCK_USERS: Readonly<Record<Me["role"], Me>> = {

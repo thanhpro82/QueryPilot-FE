@@ -28,3 +28,4 @@
 | Thành viên | Công việc thực hiện | Trạng thái | Đầu ra / Bằng chứng | Thời lượng |
 | :--- | :--- | :--- | :--- | :--- |
 | Lê Thị Ngọc Hân | [#1](https://github.com/thanhpro82/QueryPilot-FE/issues/1) B2: /login (Supabase + demo), `/auth/me`, guard route, nav Analyst/Admin, 401/403, màn chưa cấp quyền (KT-11); đổi tên package `querypilot-fe`; spec §9 bảng 14 kịch bản | 🔍 Ready for review | [PR #5](https://github.com/thanhpro82/QueryPilot-FE/pull/5) | 3h |
+| Lê Thị Ngọc Hân | [#1](https://github.com/thanhpro82/QueryPilot-FE/issues/1) Sửa PR B2 theo review Vũ: chế độ trộn đọc `app_metadata.role` từ phiên Supabase, khóa nháp theo ID thật; `/auth/me` 3 nhánh 401/403/mạng-5xx, màn lỗi kết nối + Thử lại; KT-11 đã chốt; thử đăng nhập Supabase thật bằng tài khoản test analyst/admin | ✅ Done | [PR #5](https://github.com/thanhpro82/QueryPilot-FE/pull/5) | 1.5h |

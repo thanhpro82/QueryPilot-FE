@@ -6,6 +6,7 @@
  *   tránh lộ câu hỏi của người khác trên máy dùng chung.
  * - Người dùng tự bấm Đăng xuất → clearDraft (không giữ).
  * Lưu trong sessionStorage khóa `qp:draft` = {userId, text}.
+ * userId luôn là me.id từ GET /auth/me (chế độ trộn = ID người dùng Supabase); chưa có me.id thì không lưu/khôi phục.
  */
 
 export const DRAFT_KEY = "qp:draft";
