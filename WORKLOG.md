@@ -35,3 +35,9 @@
 | Thành viên | Công việc thực hiện | Trạng thái | Đầu ra / Bằng chứng | Thời lượng |
 | :--- | :--- | :--- | :--- | :--- |
 | Lê Thị Ngọc Hân | [#1](https://github.com/thanhpro82/QueryPilot-FE/issues/1) B3: màn `/chat` đa lượt (lịch sử hội thoại, hỏi nối tiếp), thẻ làm rõ / duyệt HITL / chặn / lỗi, kết quả diễn giải + biểu đồ + bảng, đánh giá 👍/👎; 14 kịch bản mock chạy từ `/chat`; spec §6, KT-13, KT-14; commit AGENTS.md theo chốt của PM | 🔍 Ready for review | [PR #7](https://github.com/thanhpro82/QueryPilot-FE/pull/7) | 3h |
+
+## 2026-12-08 (Sprint 1: FE #1 — B4 trang Admin)
+
+| Thành viên | Công việc thực hiện | Trạng thái | Đầu ra / Bằng chứng | Thời lượng |
+| :--- | :--- | :--- | :--- | :--- |
+| Lê Thị Ngọc Hân | [#1](https://github.com/thanhpro82/QueryPilot-FE/issues/1) B4: `/admin/logs` (bảng 14 trường, Tải thêm theo `next_cursor`, lọc trên dữ liệu đã tải, 4 thẻ số liệu, hộp chi tiết), `/admin/schema` (sửa mô tả, bật/tắt cột, xử lý 403/404/422), `/admin/settings` (MiB→byte, kiểm tra ngưỡng ≤ trần); spec §7, KT-15→KT-19; 21 kịch bản thử | 🔍 Ready for review | [PR #8](https://github.com/thanhpro82/QueryPilot-FE/pull/N) | 3h |
