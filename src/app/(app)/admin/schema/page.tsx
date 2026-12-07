@@ -1,13 +1,19 @@
 "use client";
 
-import { AdminPlaceholder } from "@/components/admin/AdminPlaceholder";
+import { AdminPage } from "@/components/admin/AdminPage";
+import { AdminSchemaScreen } from "@/components/admin/AdminSchemaScreen";
 import { api } from "@/lib/api";
 
-const loadSchema = async () => {
-  const list = await api.getAdminSchema();
-  return `GET /admin/schema trả ${list.items.length} cột.`;
-};
+const loadSchema = () => api.getAdminSchema();
 
 export default function AdminSchemaPage() {
-  return <AdminPlaceholder title="Quản lý Schema" load={loadSchema} />;
+  return (
+    <AdminPage
+      title="Quản lý Schema"
+      description="Tên và mô tả tiếng Việt giúp Agent hiểu dữ liệu. Thay đổi áp dụng cho lượt hỏi tiếp theo."
+      load={loadSchema}
+    >
+      {(list) => <AdminSchemaScreen initial={list} />}
+    </AdminPage>
+  );
 }

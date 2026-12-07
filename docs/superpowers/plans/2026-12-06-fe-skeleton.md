@@ -69,13 +69,42 @@ Quyết định B3 ở spec §6 (Hân chốt 07/12); KT-13, KT-14 ở spec §10.
 
 Giả lập 409/422/429/404/500: đặt ở `/dev/mocks` rồi thao tác ở `/chat`. Sau B3 chụp màn hình từng mock để đính kèm PR.
 
-## B4 — Trang Admin (checkbox 4, 08/12)
+## B4 — Trang Admin (checkbox 4, 08/12 · nhánh `feat/fe-admin`)
+Quyết định B4 ở spec §7 (Hân chốt 08/12: cột Lỗi hiện nhãn + mã gốc; "Cần duyệt" = `awaiting_approval` hoặc `approved_by ≠ null`); KT-15 → KT-19 và mục "Cần sửa BA" ở spec §10. Chỉ thêm file Admin; không sửa B3, lớp API, types, mock, auth/guard B2, `format.ts`.
+
 | # | Việc | File | Kiểm tra | Commit gợi ý |
 |---|---|---|---|---|
-| 4.1 | Nhật ký: `LogTable` + "Tải thêm" theo `next_cursor` + `LogSummaryCards` ("tính trên dữ liệu đã tải") | `src/app/(app)/admin/logs/page.tsx`, `src/components/admin/Log*.tsx` | 50 dòng/lần, tải tới hết thì nút ẩn; số thẻ thay đổi theo dữ liệu đã tải | `feat(admin): nhật ký truy vấn và thẻ tổng hợp (#1)` |
-| 4.2 | Schema: `SchemaTable` sửa mô tả/giá trị mẫu/bật tắt, lưu từng dòng, 403 khi bật cột nhạy cảm | `src/app/(app)/admin/schema/page.tsx`, `SchemaTable.tsx` | sửa mô tả → "Đã lưu" + `updated_at`; bật `users.email` → báo lỗi | `feat(admin): quản lý schema (#1)` |
-| 4.3 | Cấu hình: `SettingsForm` nhập MiB gửi byte, chặn `hitl > max`, 422, low stock mặc định 3 | `src/app/(app)/admin/settings/page.tsx`, `SettingsForm.tsx` | nhập ngưỡng duyệt > trần → báo lỗi, không gửi; lưu hợp lệ → giá trị mới | `feat(admin): cấu hình ngưỡng (#1)` |
-| 4.4 | Kiểm tra quyền lần cuối: Analyst bị chặn cả 3 trang; Admin vẫn dùng chat | — | đăng nhập lần lượt 2 tài khoản mock | — |
+| 4.0 | Câu chữ + quy tắc dùng chung: nhãn status/lỗi/vai trò, `describeAdminError`, lọc + thẻ số liệu, patch Schema, kiểm tra Cấu hình; khung `AdminPage` (tải lần đầu, 403 → `ForbiddenScreen` với message API, lỗi khác → Thử lại) thay `AdminPlaceholder` | `src/lib/admin-ui.ts`, `src/components/admin/AdminPage.tsx`; **xóa** `src/components/admin/AdminPlaceholder.tsx` (`git rm`) | lint/build | gộp vào 4.1 |
+| 4.1 | Nhật ký: 4 thẻ "tính trên dữ liệu đã tải", lọc trên dữ liệu đã tải, bảng cuộn ngang, "Tải thêm" theo `next_cursor`, hộp chi tiết | `src/app/(app)/admin/logs/page.tsx`, `src/components/admin/{AdminLogsScreen,LogSummaryCards,LogFilters,LogTable,LogDetailDialog}.tsx` | L1–L7, M1 | `feat(admin): nhật ký truy vấn, lọc và thẻ tổng hợp (#1)` |
+| 4.2 | Schema: nhóm theo bảng, sửa tên/mô tả/giá trị mẫu theo dòng, công tắc lưu ngay, 403/404/422 trả công tắc về cũ | `src/app/(app)/admin/schema/page.tsx`, `src/components/admin/{AdminSchemaScreen,SchemaTableGroup,SchemaRow,Switch}.tsx`, `src/hooks/useSchemaRecord.ts` | S1–S6, M1 | `feat(admin): quản lý schema (#1)` |
+| 4.3 | Cấu hình: nhập MiB gửi byte, kiểm tra FE (số nguyên dương, ngưỡng duyệt ≤ trần), chỉ gửi trường đổi, 422, tồn kho mặc định 3 | `src/app/(app)/admin/settings/page.tsx`, `src/components/admin/SettingsForm.tsx` | C1–C6, M1 | `feat(admin): cấu hình ngưỡng (#1)` |
+| 4.4 | Kiểm tra quyền lần cuối: Analyst bị chặn cả 3 trang; Admin vẫn dùng `/chat` | — | R1 | — |
+| 4.5 | Spec §2/§7/§10 + plan B4 | 2 file `docs/superpowers/` | đọc lại | `docs(fe): cập nhật spec và plan B4 (#1)` |
+
+**Kịch bản thử Admin (mock, `admin@demo`; giả lập lỗi ở `/dev/mocks` rồi bấm menu để chuyển trang, không F5 vì F5 xóa trạng thái mock):**
+| Mã | Trang | Thao tác | Kỳ vọng | Story / AC |
+|---|---|---|---|---|
+| L1 | Nhật ký | Mở trang | 50 dòng, mới nhất trước, nút "Tải thêm"; 4 thẻ + "Tính trên 50 dòng đã tải" và cách đếm "Cần duyệt" | US-18 AC1, US-19 AC1, US-20 AC1 |
+| L2 | Nhật ký | Tải thêm 2 lần | 100 → 128 dòng; nút ẩn, "Đã tải hết nhật ký"; thẻ đổi theo | US-19 AC2 |
+| L3 | Nhật ký | Rê chuột ô thời điểm / dung lượng | Thấy giờ UTC / số byte | US-18 AC1 |
+| L4 | Nhật ký | Lọc "Bị chặn" + "Analyst" + từ khóa "email" | Chỉ dòng khớp, "Đang hiển thị X / N dòng đã tải"; thẻ không đổi | G-03 |
+| L5 | Nhật ký | Xem dòng "Cho tôi email…" | SQL, phiên bản, dung lượng, job = "—"; Lỗi "Không có quyền / vi phạm chính sách · ACCESS_DENIED" | US-18 AC2 |
+| L6 | Nhật ký | Đặt 500 rồi mở trang / bấm Tải thêm | Alert tiếng Việt + "Thử lại"; khi tải thêm lỗi, dữ liệu cũ giữ nguyên | — |
+| L7 | Nhật ký | Đặt 403 rồi mở trang | Màn không có quyền với message của API | §4 quyết định 4 |
+| S1 | Schema | Mở trang | 7 khối bảng, đầu khối là mô tả bảng; nhãn gợi ý ở 8 cột QC-09 và 2 cột giá vốn | US-21 AC1 |
+| S2 | Schema | Sửa mô tả `order_items.sale_price` → Lưu | "Lưu" chỉ bật khi đã đổi; "Đã lưu"; người sửa + giờ cập nhật | US-21 AC2, US-22 AC2 |
+| S3 | Schema | Tắt `users.city` | Lưu ngay, "Đã lưu", cập nhật người sửa + giờ | US-22 AC1, AC2 |
+| S4 | Schema | Bật `users.email` / `products.cost` | Công tắc về tắt, Alert message 403 của BE | US-22, QC-09, Q-01 |
+| S5 | Schema | Đặt 422 → Lưu chữ; đặt 404 → bấm công tắc | Hiện message; giữ nội dung đang gõ / công tắc về cũ | — |
+| S6 | Schema | Tắt bảng `events` | "Bảng đang tắt…", các cột mờ | `api_spec` G-01 |
+| C1 | Cấu hình | Mở trang | 50 / 200 MiB kèm byte, 3 sản phẩm; "Lưu thay đổi" khóa | US-23 AC1 |
+| C2 | Cấu hình | Ngưỡng duyệt 250 (trần 200) → Lưu | "Ngưỡng cần duyệt phải nhỏ hơn hoặc bằng trần dung lượng quét.", không gửi | US-23 AC2 |
+| C3 | Cấu hình | Ngưỡng duyệt 40 → Lưu | "Đã lưu"; Đang lưu 40,00 MiB (41.943.040 byte) | US-23 AC3 |
+| C4 | Cấu hình | Nhập 0, -1, abc, để trống; tồn kho 2,5 / 0 | Lỗi tiếng Việt dưới từng ô, không gửi | US-23 |
+| C5 | Cấu hình | Đặt 422 → Lưu | Alert message BE, giữ nội dung đang gõ | US-23 AC2 |
+| C6 | Cấu hình | Trần 100 → hỏi câu mock C ở `/chat` (bấm menu, không F5) | Thẻ chặn nêu giới hạn 100,00 MiB | US-23 AC3 |
+| R1 | Cả 3 | `analyst@demo` gõ thẳng URL | "Chức năng này chỉ dành cho Quản trị viên." | US-02 AC2, US-21 AC3 |
+| M1 | Cả 3 | Màn 375 px | Bảng cuộn ngang, trang không tràn ngang, form 1 cột | — |
 
 ## B5 — Kiểm chứng và gửi review (08/12 chiều, thread riêng)
 Đối chiếu spec/plan, bảng kiểm mock → AC, thêm dòng `WORKLOG.md` của repo FE, log AI thủ công, sửa mô tả PR + ảnh chụp, **Ready for review**, chờ Thành. Không tự merge.

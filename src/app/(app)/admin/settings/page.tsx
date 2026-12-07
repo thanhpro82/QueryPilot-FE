@@ -1,14 +1,20 @@
 "use client";
 
-import { AdminPlaceholder } from "@/components/admin/AdminPlaceholder";
+import { AdminPage } from "@/components/admin/AdminPage";
+import { SettingsForm } from "@/components/admin/SettingsForm";
 import { api } from "@/lib/api";
-import { formatBytes } from "@/lib/format";
 
-const loadSettings = async () => {
-  const s = await api.getAdminSettings();
-  return `Ngưỡng duyệt ${formatBytes(s.hitl_threshold_bytes)} · trần ${formatBytes(s.max_bytes_billed)} · sắp hết hàng < ${s.low_stock_threshold}.`;
-};
+/** GET /admin/settings. Mock mặc định 52428800 / 209715200 / 3 (O-03); TODO(KT-06): api_spec còn ghi 10, Vũ đồng bộ. */
+const loadSettings = () => api.getAdminSettings();
 
 export default function AdminSettingsPage() {
-  return <AdminPlaceholder title="Cấu hình ngưỡng" load={loadSettings} />;
+  return (
+    <AdminPage
+      title="Cấu hình ngưỡng"
+      description="Ngưỡng duyệt, trần dung lượng quét và ngưỡng sắp hết hàng. Cấu hình mới áp dụng cho lượt hỏi kế tiếp."
+      load={loadSettings}
+    >
+      {(settings) => <SettingsForm initial={settings} />}
+    </AdminPage>
+  );
 }
