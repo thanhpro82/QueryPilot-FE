@@ -1,0 +1,104 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Alert } from "@/components/ui/Alert";
+import { Button } from "@/components/ui/Button";
+import { Spinner } from "@/components/ui/Spinner";
+import { api } from "@/lib/api";
+import { describeActionError } from "@/lib/turn-ui";
+import type { ConversationSummary } from "@/types/api";
+
+interface ConversationSidebarProps {
+  activeId: string | null;
+  /** Tăng để tải lại danh sách (vd. vừa tạo hội thoại mới). */
+  refreshKey: number;
+  onSelect: (id: string) => void;
+  onNew: () => void;
+}
+
+type ListState =
+  | { status: "loading"; items: ConversationSummary[] }
+  | { status: "loaded"; items: ConversationSummary[] }
+  | { status: "error"; items: ConversationSummary[]; message: string };
+
+/**
+ * Thanh lịch sử (US-28 AC1): GET /conversations — chỉ hội thoại của người dùng hiện tại (BE kiểm tra).
+ * TODO(KT-14): api_spec chưa nêu thứ tự và không có thời điểm → giữ nguyên thứ tự BE trả, không hiện thời gian.
+ */
+export function ConversationSidebar({ activeId, refreshKey, onSelect, onNew }: ConversationSidebarProps) {
+  const [list, setList] = useState<ListState>({ status: "loading", items: [] });
+  const latest = useRef(0);
+
+  const fetchList = useCallback(() => {
+    latest.current += 1;
+    const request = latest.current;
+    api
+      .listConversations()
+      .then((data) => {
+        if (request === latest.current) setList({ status: "loaded", items: data.items });
+      })
+      .catch((error: unknown) => {
+        if (request === latest.current) {
+          setList((prev) => ({ status: "error", items: prev.items, message: describeActionError(error) }));
+        }
+      });
+  }, []);
+
+  useEffect(() => {
+    fetchList();
+  }, [fetchList, refreshKey]);
+
+  function retry() {
+    setList((prev) => ({ status: "loading", items: prev.items }));
+    fetchList();
+  }
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-3 p-3">
+      <Button onClick={onNew} className="w-full">
+        + Hội thoại mới
+      </Button>
+      <h2 className="px-1 text-xs font-semibold uppercase text-zinc-500">Lịch sử</h2>
+      {list.status === "error" && (
+        <div className="flex flex-col gap-2">
+          <Alert tone="warning">{list.message}</Alert>
+          <Button size="sm" variant="secondary" onClick={retry}>
+            Thử lại
+          </Button>
+        </div>
+      )}
+      {list.status === "loading" && list.items.length === 0 && (
+        <p className="flex items-center gap-2 px-1 text-sm text-zinc-500">
+          <Spinner label="Đang tải lịch sử" /> Đang tải…
+        </p>
+      )}
+      {list.status === "loaded" && list.items.length === 0 && (
+        <p className="px-1 text-sm text-zinc-500">Chưa có hội thoại nào.</p>
+      )}
+      <nav aria-label="Lịch sử hội thoại" className="min-h-0 flex-1 overflow-y-auto">
+        <ul className="flex flex-col gap-1">
+          {list.items.map((item) => {
+            const active = item.id === activeId;
+            return (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  onClick={() => onSelect(item.id)}
+                  aria-current={active ? "page" : undefined}
+                  title={item.title}
+                  className={`w-full truncate rounded-md px-3 py-2 text-left text-sm ${
+                    active
+                      ? "bg-blue-50 font-medium text-blue-700 dark:bg-blue-950 dark:text-blue-200"
+                      : "text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                  }`}
+                >
+                  {item.title || "Hội thoại không có tiêu đề"}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+    </div>
+  );
+}
