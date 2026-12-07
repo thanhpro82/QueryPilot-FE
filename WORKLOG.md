@@ -18,7 +18,13 @@
 
 | Thành viên | Công việc thực hiện | Trạng thái | Đầu ra / Bằng chứng | Thời lượng |
 | :--- | :--- | :--- | :--- | :--- |
-| Lê Ngọc Hân | [#1](https://github.com/thanhpro82/QueryPilot-FE/issues/1) B0: spec + plan khung FE theo `api_spec` (bảng Khoảng trống chờ BE KT-01 → KT-10) | ✅ Done | `docs/superpowers/specs/2026-12-06-fe-skeleton-design.md`, `docs/superpowers/plans/2026-12-06-fe-skeleton.md` | 2h |
-| Lê Ngọc Hân | [#1](https://github.com/thanhpro82/QueryPilot-FE/issues/1) Khởi tạo Next.js 16.5 + B1: kiểu dữ liệu theo `api_spec`, lớp API mock/real + SSE, bộ mock 13 kịch bản, dữ liệu Admin, trang `/dev/mocks`, CI lint/build | 🔍 PR Draft | [PR #4](https://github.com/thanhpro82/QueryPilot-FE/pull/4) | 2h |
-| Lê Ngọc Hân | [#1](https://github.com/thanhpro82/QueryPilot-FE/issues/1) Cập nhật theo phản hồi KT-01 → KT-10 của Vũ: thêm `turn-ui.ts` (chip kỳ báo cáo, gợi ý theo mã lỗi, thông báo `cancelled`), nhãn cột theo glossary, mock CLAR-KY / C trả `estimated_bytes`, `max_bytes_billed` / tự kiểm tra KT-10, spec §10 thêm cột phản hồi; thống nhất merge khung trước (`Refs #1`) | ✅ Done | Commit `3335384`, [PR #4](https://github.com/thanhpro82/QueryPilot-FE/pull/4) | 1.5h |
-| Lê Ngọc Hân | [#1](https://github.com/thanhpro82/QueryPilot-FE/issues/1) B2: đăng nhập, `/auth/me`, phân quyền route Analyst/Admin — đã tạo nhánh `feat/fe-auth`, chuyển sang 07/12 (chờ Supabase key, làm mock trước) | ⏳ Todo | Nhánh `feat/fe-auth` | 0h |
+| Lê Thị Ngọc Hân | [#1](https://github.com/thanhpro82/QueryPilot-FE/issues/1) B0: spec + plan khung FE theo `api_spec` (bảng Khoảng trống chờ BE KT-01 → KT-10) | ✅ Done | `docs/superpowers/specs/2026-12-06-fe-skeleton-design.md`, `docs/superpowers/plans/2026-12-06-fe-skeleton.md` | 2h |
+| Lê Thị Ngọc Hân | [#1](https://github.com/thanhpro82/QueryPilot-FE/issues/1) Khởi tạo Next.js 16.5 + B1: kiểu dữ liệu theo `api_spec`, lớp API mock/real + SSE, bộ mock 13 kịch bản, dữ liệu Admin, trang `/dev/mocks`, CI lint/build | 🔍 PR Draft | [PR #4](https://github.com/thanhpro82/QueryPilot-FE/pull/4) | 2h |
+| Lê Thị Ngọc Hân | [#1](https://github.com/thanhpro82/QueryPilot-FE/issues/1) Cập nhật theo phản hồi KT-01 → KT-10 của Vũ: thêm `turn-ui.ts` (chip kỳ báo cáo, gợi ý theo mã lỗi, thông báo `cancelled`), nhãn cột theo glossary, mock CLAR-KY / C trả `estimated_bytes`, `max_bytes_billed` / tự kiểm tra KT-10, spec §10 thêm cột phản hồi; thống nhất merge khung trước (`Refs #1`) | ✅ Done | Commit `3335384`, [PR #4](https://github.com/thanhpro82/QueryPilot-FE/pull/4) | 1.5h |
+| Lê Thị Ngọc Hân | [#1](https://github.com/thanhpro82/QueryPilot-FE/issues/1) B2: đăng nhập, `/auth/me`, phân quyền route Analyst/Admin — đã tạo nhánh `feat/fe-auth`, chuyển sang 07/12 (chờ Supabase key, làm mock trước) | ⏳ Todo | Nhánh `feat/fe-auth` | 0h |
+
+## 2026-12-07 (Sprint 1: FE #1 — B2 đăng nhập và phân quyền)
+
+| Thành viên | Công việc thực hiện | Trạng thái | Đầu ra / Bằng chứng | Thời lượng |
+| :--- | :--- | :--- | :--- | :--- |
+| Lê Thị Ngọc Hân | [#1](https://github.com/thanhpro82/QueryPilot-FE/issues/1) B2: /login (Supabase + demo), `/auth/me`, guard route, nav Analyst/Admin, 401/403, màn chưa cấp quyền (KT-11); đổi tên package `querypilot-fe`; spec §9 bảng 14 kịch bản | 🔍 Ready for review | [PR #5](https://github.com/thanhpro82/QueryPilot-FE/pull/5) | 3h |

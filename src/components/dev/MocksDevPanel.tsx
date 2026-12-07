@@ -7,11 +7,10 @@ import {
   getMockUser,
   getNextMockError,
   MOCK_HTTP_ERRORS,
-  MOCK_USERS,
-  setMockUser,
   setNextMockError,
   subscribeMockControl,
 } from "@/lib/api/mock/control";
+import { useAuth } from "@/lib/auth/auth-context";
 import { MOCK_SCENARIOS, SQL_B_REVISED, type MockScenario } from "@/lib/api/mock/scenarios";
 import { formatCell, getColumnKind, getColumnLabel, isNumericKind, rowCountNote } from "@/lib/columns";
 import { formatBytes, formatDuration, formatPct, formatUSD } from "@/lib/format";
@@ -105,6 +104,7 @@ function snapshotLabel(s: Snapshot): string {
 export function MocksDevPanel() {
   const user = useSyncExternalStore(subscribeMockControl, getMockUser, getMockUser);
   const pendingError = useSyncExternalStore(subscribeMockControl, getNextMockError, getNextMockError);
+  const { switchMockRole } = useAuth();
   const [runs, setRuns] = useState<Record<string, RunState>>({});
   const [adminOutput, setAdminOutput] = useState<string>("");
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -377,6 +377,15 @@ export function MocksDevPanel() {
     }
   }
 
+  function simulate401Now() {
+    const preset = MOCK_HTTP_ERRORS.find((p) => p.status === 401);
+    if (!preset) return;
+    setNextMockError(preset);
+    api.getMe().catch(() => {
+      // lớp auth đã xử lý 401: đăng xuất + về /login?reason=expired
+    });
+  }
+
   function reset() {
     for (const c of controllers.current.values()) c.abort();
     controllers.current.clear();
@@ -399,21 +408,25 @@ export function MocksDevPanel() {
 
       <section className="grid gap-4 md:grid-cols-3">
         <Card className="flex flex-col gap-3">
-          <h2 className="font-semibold">Người dùng mock</h2>
+          <h2 className="font-semibold">Phiên mock</h2>
           <p className="text-sm">
             Hiện tại: <strong>{user ? `${user.email} (${user.role})` : "chưa đăng nhập"}</strong>
           </p>
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" variant="secondary" onClick={() => setMockUser(MOCK_USERS.analyst)}>
-              analyst@demo
+            <Button size="sm" variant="secondary" disabled={user?.role === "analyst"} onClick={() => void switchMockRole("analyst")}>
+              Chuyển nhanh: analyst@demo
             </Button>
-            <Button size="sm" variant="secondary" onClick={() => setMockUser(MOCK_USERS.admin)}>
-              admin@demo
-            </Button>
-            <Button size="sm" variant="ghost" onClick={() => setMockUser(null)}>
-              Đăng xuất (→ 401)
+            <Button size="sm" variant="secondary" disabled={user?.role === "admin"} onClick={() => void switchMockRole("admin")}>
+              Chuyển nhanh: admin@demo
             </Button>
           </div>
+          <Button size="sm" variant="secondary" onClick={simulate401Now}>
+            Giả lập 401 ngay (→ đăng xuất, về /login)
+          </Button>
+          <p className="text-xs text-zinc-500">
+            Chuyển vai trò cập nhật thanh điều hướng ngay (đọc lại GET /auth/me). Muốn thử giữ câu đang gõ (US-01 AC3): dùng nút
+            &quot;Giả lập 401&quot; ở trang Hỏi đáp.
+          </p>
           <Button size="sm" variant="danger" onClick={reset}>
             Xóa state mock
           </Button>

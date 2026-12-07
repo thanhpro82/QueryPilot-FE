@@ -25,15 +25,20 @@
 | 1.10 | CI: PR vào `develop` chạy `npm ci`, `npm run lint`, `npm run build`, Node 20, không có biến môi trường | `.github/workflows/fe-ci.yml` | Sau khi push: tab Checks xanh | `chore(ci): kiểm tra lint và build trên PR (#1)` |
 | 1.11 | Push + mở **Draft PR** `feat(fe): khung Next.js, Supabase Auth và mock UI theo api_spec (#1)`, có `Closes #1` | — | CI xanh (Worklog check đỏ là bình thường đến B5) | — |
 
-## B2 — Supabase Auth + phân quyền (checkbox 2, 07/12)
+## B2 — Supabase Auth + phân quyền (checkbox 2, 07/12 · nhánh `feat/fe-auth`)
+Quyết định chi tiết ở spec §4; KT-11 ở spec §10. Đổi `name` trong `package.json` thành `querypilot-fe` (yêu cầu PM PR #4); **Hân tự chạy `npm install`** để `package-lock.json` tự cập nhật, không sửa tay.
+
 | # | Việc | File | Kiểm tra | Commit gợi ý |
 |---|---|---|---|---|
-| 2.1 | Client Supabase (tạo khi có đủ biến), mock auth (`analyst@demo`, `admin@demo`, mật khẩu `demo`, chỉ khi `mock` + thiếu Supabase), `misconfigured` ở `real` | `src/lib/auth/{supabase,mock-auth}.ts` | lint/build không có `.env` | `feat(auth): client Supabase và đăng nhập mock có điều kiện (#1)` |
-| 2.2 | `AuthProvider` (session, `me` từ `GET /auth/me`, đăng xuất) gắn vào root layout | `src/lib/auth/auth-context.tsx`, `src/app/layout.tsx` | lint/build | gộp vào 2.1 |
-| 2.3 | Trang `/login` (email + mật khẩu, lỗi tiếng Việt, gợi ý tài khoản mock khi mode mock) | `src/app/login/page.tsx` | sai mật khẩu → báo lỗi; đúng → `/chat` | `feat(auth): trang đăng nhập (#1)` |
-| 2.4 | Guard: `(app)/layout.tsx` (chưa đăng nhập → `/login?next=`), nav theo vai trò; `(app)/admin/layout.tsx` chặn Analyst; `src/app/page.tsx` chuyển hướng; đưa `/dev/mocks` vào sau guard | các layout + `page.tsx` | analyst không thấy "Quản trị", gõ `/admin/logs` thấy thông báo 403; admin thấy cả hai | `feat(auth): GET /auth/me và tách điều hướng Analyst/Admin (#1)` |
-| 2.5 | Xử lý 401: làm mới phiên 1 lần, lưu `qp:draft`, về `/login?next=`, khôi phục câu đang gõ | `src/lib/api/http.ts`, `ChatInput` (khung) | trang dev: giả lập 401 → về login, đăng nhập lại còn câu đang gõ | gộp vào 2.4 |
-| 2.6 | Thử chế độ `real` thiếu Supabase: đặt `NEXT_PUBLIC_API_MODE=real` trong `.env.local` | — | login báo thiếu cấu hình, không vào được; xóa `.env.local` sau khi thử | — |
+| 2.1 | Client Supabase tạo lười (chỉ khi đủ biến), mock auth (`analyst@demo`, `admin@demo`, mật khẩu `demo`, chỉ khi `mock` + thiếu Supabase, phiên trong `sessionStorage` `qp:mock-session`), lưu câu đang gõ `qp:draft`, kiểm tra `next` | `src/lib/auth/{supabase,mock-auth,draft,redirect}.ts` | lint/build không có `.env` | `feat(auth): client Supabase và đăng nhập mock có điều kiện (#1)` |
+| 2.2 | Store trạng thái đăng nhập + `AuthProvider`/`useAuth`, `GET /auth/me` (chỉ `id`, `email`, `role`), gắn `configureAuth` của `http.ts`; mock 401 gọi cùng `onUnauthenticated`; `currentUser` mock mặc định `null`; root layout `lang="vi"` | `src/lib/auth/{auth-store.ts,auth-context.tsx}`, `src/lib/api/mock/{index,control}.ts`, `src/app/layout.tsx` | lint/build | gộp vào 2.1 |
+| 2.3 | Trang `/login` (lỗi chung tiếng Việt, nhãn "Chế độ demo", `misconfigured` khóa form, `reason=expired`) + trang gốc chuyển hướng | `src/app/login/{page,LoginForm}.tsx`, `src/app/page.tsx` | sai email và sai mật khẩu ra **cùng** một câu; đúng → `/chat` | `feat(auth): trang đăng nhập (#1)` |
+| 2.4 | Guard `(app)/layout.tsx` (skeleton, `/login?next=`), nav theo vai trò, màn `no_role` (KT-11); `(app)/admin/layout.tsx` chặn Analyst; khung `/admin/{logs,schema,settings}` gọi thử API (403 → `error.message`); khung `/chat` | `src/app/(app)/**`, `src/components/auth/*`, `src/components/admin/AdminPlaceholder.tsx`, `src/components/chat/ChatPlaceholder.tsx` | analyst không thấy "Quản trị", gõ `/admin/logs` thấy "Chức năng này chỉ dành cho Quản trị viên."; admin thấy cả hai | `feat(auth): GET /auth/me và tách điều hướng Analyst/Admin (#1)` |
+| 2.5 | 401: real làm mới 1 lần; mock đăng xuất ngay; giữ câu đang gõ theo `me.id`; `/dev/mocks` có "Chuyển nhanh analyst/admin" + "Giả lập 401 ngay" | `src/components/dev/MocksDevPanel.tsx`, `src/app/(app)/dev/mocks/page.tsx` | `/chat` gõ dở → "Giả lập 401" → login có "Phiên đăng nhập đã hết hạn" → đăng nhập lại → câu còn nguyên | gộp vào 2.4 |
+| 2.6 | Spec §4/§9/§10 + plan B2 | 2 file `docs/superpowers/` | đọc lại | `docs(fe): cập nhật spec và plan B2 (#1)` |
+| 2.7 | Thử chế độ `real` thiếu Supabase: đặt `NEXT_PUBLIC_API_MODE=real` trong `.env.local` | — | login báo thiếu cấu hình, không vào được; xóa `.env.local` sau khi thử | — |
+
+**Kịch bản thử tay B2 (mode mock):** (1) `/chat` khi chưa đăng nhập → `/login?next=%2Fchat`; (2) sai email / sai mật khẩu → cùng một câu; (3) analyst: không có "Quản trị", `/admin/logs` → màn 403; (4) admin: thấy cả hai, `/admin/logs` tải được log; (5) 401 giữ câu đang gõ; (6) Đăng xuất → `/login`, vào lại `/chat` bị chuyển về login; (7) `/login?next=//evil.com` → sau đăng nhập về `/chat`; (8) `/dev/mocks` đặt 403 rồi mở Nhật ký → màn không có quyền với message của API.
 
 ## B3 — Màn hỏi đáp (checkbox 3, 07/12 – 08/12 sáng)
 | # | Việc | File | Kiểm tra | Commit gợi ý |
