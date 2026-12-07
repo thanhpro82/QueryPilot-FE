@@ -1,0 +1,96 @@
+/**
+ * Interface chung cho lớp API (spec FE §5). Bản mock và bản real cùng cài đặt interface này,
+ * giao diện chỉ gọi qua `api` trong `@/lib/api` nên đổi chế độ chỉ cần NEXT_PUBLIC_API_MODE.
+ */
+
+import type { ApiMode } from "@/lib/config";
+import type {
+  AdminSchemaItem,
+  AdminSchemaList,
+  AdminSchemaPatch,
+  AdminSettings,
+  AdminSettingsPatch,
+  CancelRequest,
+  Conversation,
+  ConversationList,
+  ErrorCode,
+  ExecuteRequest,
+  FeedbackRequest,
+  LogPage,
+  Me,
+  PlanRequest,
+  PlanResponse,
+  ReviseRequest,
+  Snapshot,
+} from "@/types/api";
+
+export type SnapshotListener = (snapshot: Snapshot) => void;
+
+export interface ApiClient {
+  readonly mode: ApiMode;
+
+  /** GET /auth/me */
+  getMe(): Promise<Me>;
+
+  /** POST /query/plan → 202 */
+  plan(body: PlanRequest): Promise<PlanResponse>;
+  /** GET /query/{query_id} */
+  getQuery(queryId: string): Promise<Snapshot>;
+  /**
+   * GET /query/{query_id}/events (SSE). Gọi `onSnapshot` cho từng snapshot nhận được;
+   * resolve bằng snapshot cuối khi stream đóng ở trạng thái kết thúc stream,
+   * hoặc `null` khi bị hủy qua `signal`.
+   */
+  subscribe(
+    queryId: string,
+    onSnapshot: SnapshotListener,
+    signal?: AbortSignal,
+  ): Promise<Snapshot | null>;
+  /** POST /query/{query_id}/revise → 202 snapshot analyzing (version mới) */
+  revise(queryId: string, body: ReviseRequest): Promise<Snapshot>;
+  /** POST /query/execute → 202 executing (200 nếu đã hoàn thành) */
+  execute(body: ExecuteRequest): Promise<Snapshot>;
+  /** POST /query/{query_id}/cancel → 200 cancelled */
+  cancel(queryId: string, body: CancelRequest): Promise<Snapshot>;
+
+  /** GET /conversations */
+  listConversations(): Promise<ConversationList>;
+  /** GET /conversations/{id} */
+  getConversation(conversationId: string): Promise<Conversation>;
+  /** POST /feedback → 204 */
+  sendFeedback(body: FeedbackRequest): Promise<void>;
+
+  /** GET /logs?cursor= (Admin). Truyền nguyên next_cursor của trang trước. */
+  getLogs(cursor?: string | null): Promise<LogPage>;
+  /** GET /admin/schema */
+  getAdminSchema(): Promise<AdminSchemaList>;
+  /** PATCH /admin/schema → bản ghi đã lưu */
+  patchAdminSchema(body: AdminSchemaPatch): Promise<AdminSchemaItem>;
+  /** GET /admin/settings */
+  getAdminSettings(): Promise<AdminSettings>;
+  /** PATCH /admin/settings → cấu hình sau khi lưu */
+  patchAdminSettings(body: AdminSettingsPatch): Promise<AdminSettings>;
+}
+
+/**
+ * Lỗi HTTP đã chuẩn hóa từ {"error":{code,message}}.
+ * status = 0: lỗi mạng hoặc thiếu cấu hình (chưa tới được BE).
+ */
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code: ErrorCode;
+  /** Số giây đọc từ header Retry-After (429), nếu có. */
+  readonly retryAfter?: number;
+
+  constructor(status: number, code: ErrorCode, message: string, retryAfter?: number) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.code = code;
+    this.retryAfter = retryAfter;
+  }
+}
+
+export function isApiError(value: unknown): value is ApiError {
+  return value instanceof ApiError;
+}

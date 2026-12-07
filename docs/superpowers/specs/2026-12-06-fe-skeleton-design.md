@@ -1,0 +1,142 @@
+# Spec — Khung QueryPilot-FE (FE #1)
+
+- **Issue:** FE #1 `[FE/INIT] Khởi tạo khung Next.js + Recharts + Supabase Auth & Mock API theo api_spec` · nhánh `feat/fe-skeleton` · hạn 08/12/2026
+- **Người viết:** Hân (BA + FE) · **Ngày:** 06/12/2026 · **Reviewer:** Thành
+- **Căn cứ (chỉ các nguồn này):** `QueryPilot-BE/docs/` trên `develop` (commit `402102a`): `api_spec.md`, `safety_and_hitl.md`, `user_journey.md` v1.2, `user_stories.md` (E1–E8), `business_glossary.md` (QC-09); các quyết định đã chốt ngày 06/12 (Q-01, Q-05, G-01 → G-04, O-01, O-03, body `execute`/`feedback`).
+- **Cập nhật 06/12 (tối):** sửa theo bảng phản hồi KT-01 → KT-10 của Vũ trong PR #4 (xem §10).
+- **Tiêu chí nghiệm thu issue:** `npm run lint` + `npm run build` xanh; mọi trạng thái giao diện chạy được bằng mock; đổi sang API thật chỉ bằng `NEXT_PUBLIC_API_MODE=real`.
+
+## 1. Công nghệ và quyết định đã chốt
+- Next.js (App Router) + TypeScript chặt (không `any`) + **Tailwind CSS thuần, không UI kit** + Recharts + `@supabase/supabase-js`. Không thêm thư viện khác.
+- Khởi tạo bằng `create-next-app` ở `D:\QueryPilot\fe-tmp` (TypeScript, ESLint, Tailwind, App Router, `src/`, alias `@/*`, npm) rồi chép vào repo. **Không chép** `README.md`, `.gitignore`, `AGENTS.md`, `CLAUDE.md`, `.git/`, `node_modules/`, `.next/`, `next-env.d.ts`. `.gitignore` của repo chỉ thêm dòng còn thiếu.
+- **Bảo vệ route chỉ ở phía client** (trong layout), không dùng `@supabase/ssr` hay middleware ở P0. **Bảo vệ dữ liệu nằm ở BE**: mọi endpoint kiểm tra JWT, Analyst gọi API Admin nhận `403 ACCESS_DENIED`. Chặn ở FE chỉ để điều hướng và hiển thị đúng. *TODO Sprint 2: cân nhắc middleware/`@supabase/ssr` để chặn từ phía server.*
+- Văn bản giao diện tiếng Việt; responsive (mobile: sidebar lịch sử thành ngăn kéo).
+
+## 2. Cấu trúc thư mục
+```
+src/
+  app/
+    layout.tsx                 # root: font, AuthProvider
+    page.tsx                   # chuyển hướng: có phiên → /chat, chưa → /login
+    login/page.tsx
+    (app)/layout.tsx           # guard đăng nhập + thanh điều hướng theo vai trò
+    (app)/chat/page.tsx        # hội thoại mới
+    (app)/chat/[conversationId]/page.tsx
+    (app)/admin/layout.tsx     # guard role=admin, ngược lại hiện thông báo 403
+    (app)/admin/logs/page.tsx
+    (app)/admin/schema/page.tsx
+    (app)/admin/settings/page.tsx
+    (app)/dev/mocks/page.tsx   # chỉ hiện khi API mode = mock: danh sách mock + nút giả lập lỗi HTTP
+  types/api.ts                 # kiểu theo api_spec
+  lib/config.ts                # đọc biến môi trường, tính apiMode/authMode
+  lib/format.ts                # tiền, tỷ lệ, MiB/byte, thời gian
+  lib/columns.ts               # nhãn + đơn vị KPI theo business_glossary, ghi chú 1.000 dòng (tạm, KT-07)
+  lib/text.ts                  # normalizeText (bỏ dấu, chữ thường)
+  lib/turn-ui.ts               # câu chữ/quy tắc tạm của một lượt: chip kỳ (KT-01), gợi ý khi bị chặn (KT-02), cancelled (KT-05), nhãn thời gian (KT-08)
+  lib/api/types.ts             # interface ApiClient
+  lib/api/http.ts              # fetch + Bearer + parse ErrorBody + xử lý 401/429
+  lib/api/sse.ts               # đọc SSE bằng fetch (không EventSource)
+  lib/api/real.ts              # ApiClient gọi BE thật
+  lib/api/mock/{index,scenarios,admin-data,control}.ts
+  lib/api/index.ts             # chọn mock/real theo config
+  lib/auth/{supabase,mock-auth,auth-context}.ts(x)
+  hooks/{useQueryTurn,useConversation}.ts
+  components/ui/               # Button, Card, Badge, Spinner, Alert (Tailwind)
+  components/chat/             # ChatInput, TurnView, StatusBubble, ClarificationCard, ApprovalCard,
+                               # BlockedCard, FailedCard, ResultView, ResultChart, ResultTable, InfoBar,
+                               # FeedbackButtons, ConversationSidebar
+  components/admin/            # LogTable, LogSummaryCards, SchemaTable, SettingsForm
+.github/workflows/ci.yml       # file mới; không sửa pr-governance.yml
+.env.example
+```
+
+## 3. Biến môi trường và chế độ chạy
+| Biến | Ý nghĩa | Mặc định khi thiếu |
+|---|---|---|
+| `NEXT_PUBLIC_API_MODE` | `mock` hoặc `real` | `mock` |
+| `NEXT_PUBLIC_API_BASE_URL` | gốc BE, FE tự nối `/api/v1` | rỗng (chỉ cần ở `real`) |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase Auth | rỗng |
+
+`authMode` tính trong `lib/config.ts`:
+- Có đủ 2 biến Supabase → `supabase` (đăng nhập thật, lấy access token).
+- Thiếu biến Supabase **và** `API_MODE=mock` → `mock`: 2 tài khoản `analyst@demo`, `admin@demo` (mật khẩu `demo`), token giả `mock-token`. Trang login hiện gợi ý tài khoản mock.
+- Thiếu biến Supabase **và** `API_MODE=real` → `misconfigured`: trang login báo "Thiếu cấu hình đăng nhập", **không cho đăng nhập**. Tài khoản mock không bao giờ dùng được ở `real`.
+
+`npm run build` phải xanh khi không có biến nào (CI). Repo chỉ có `.env.example` (tên biến, giá trị rỗng).
+
+## 4. Phân quyền (US-01, US-02)
+- `AuthProvider` giữ `session` + `me` (`GET /auth/me` → `{id,email,role}`). Vai trò lấy **từ `/auth/me`**, không từ client.
+- `(app)/layout.tsx`: chưa có phiên → `/login?next=<đường dẫn>`. Analyst không thấy mục "Quản trị".
+- `(app)/admin/layout.tsx`: `role !== "admin"` → hiển thị "Chức năng này chỉ dành cho Quản trị viên." + nút về trang hỏi đáp. API Admin trả 403 cũng hiển thị câu này.
+- **401** (`lib/api/http.ts`): làm mới phiên 1 lần rồi gọi lại; thất bại → lưu câu đang gõ vào `sessionStorage` (`qp:draft`), đăng xuất, về `/login?next=…`; sau đăng nhập khôi phục câu đang gõ (US-01 AC3).
+
+## 5. Lớp API
+`ApiClient` (một interface cho mock và real) gồm: `getMe`, `plan({question, conversation_id?})`, `getQuery(id)`, `subscribe(id, onSnapshot, signal)`, `revise(id, {version, sql})`, `execute({query_id, version, approved})`, `cancel(id, {version})`, `listConversations`, `getConversation(id)`, `sendFeedback({query_id, rating})`, `getLogs(cursor?)`, `getAdminSchema`, `patchAdminSchema(body)`, `getAdminSettings`, `patchAdminSettings(body)`.
+- Tên trường, method, path **đúng 100% `api_spec.md`**. `execute` luôn gửi đủ `query_id`, `version`, `approved`; `feedback` gửi `query_id`, `rating`.
+- Lỗi HTTP chuẩn hóa thành `ApiError {status, code, message, retryAfter?}` từ `{"error":{code,message}}`.
+- **SSE (real):** `fetch` với `Authorization: Bearer` và `Accept: text/event-stream`, đọc stream, lấy các event `snapshot`; dừng ở trạng thái kết thúc stream (`ready`, `awaiting_approval`, `clarification`, `cancelled`, `blocked`, `failed`, `completed`). Mất mạng → `getQuery` rồi nối lại nếu đang xử lý. Sau `execute`/`revise` kết nối lại.
+- **Mock:** giữ state trong bộ nhớ, phát chuỗi snapshot cách nhau ~600 ms qua cùng `subscribe`; áp đúng ngưỡng byte; kiểm tra `version` (cũ → 409 `STALE_PLAN`) và `approved=false` ở `awaiting_approval` (→ 409 `APPROVAL_REQUIRED`). `mock/control.ts` cho trang `/dev/mocks` đặt "lỗi HTTP cho lần gọi kế tiếp" (401/403/404/409/422/429 có `Retry-After`/500).
+
+### Kiểu dữ liệu chính (`types/api.ts`)
+- `QueryStatus` = 10 giá trị: `analyzing | generating_sql | clarification | ready | awaiting_approval | executing | completed | cancelled | blocked | failed`.
+- `Snapshot` là union phân biệt theo `status`: trường chung `query_id, conversation_id, question, status`; `clarification` + `clarification_question`; `ready`/`awaiting_approval` + `sql, version, estimated_bytes, requires_approval`; `completed` + `sql, version, estimated_bytes, result`; `blocked`/`failed` + `error` (+ `estimated_bytes?`, `max_bytes_billed?` **tùy chọn**, đề xuất BE — KT-03).
+- `QueryResult {columns: string[]; rows: Record<string, CellValue>[]; chart_spec: ChartSpec | null; insight: string}`, `CellValue = string | number | boolean | null`, `ChartSpec {type: "bar"|"line"; x: string; y: string}`.
+- `ErrorCode` = `UNAUTHENTICATED | ACCESS_DENIED | NOT_FOUND | STALE_PLAN | APPROVAL_REQUIRED | INVALID_REQUEST | COST_LIMIT | RATE_LIMITED | INTERNAL_ERROR`.
+- `Conversation`, `ConversationSummary`, `LogItem` (14 trường theo api_spec, giá trị chưa có là `null`), `LogPage {items, next_cursor: string|null}`, `AdminSchemaItem`, `AdminSchemaPatch`, `AdminSettings`, `AdminSettingsPatch`, `Me`.
+
+## 6. Trạng thái → giao diện (theo `user_journey.md` §2)
+| status | Hiển thị | Hành động |
+|---|---|---|
+| `analyzing` | "Đang phân tích câu hỏi…" | — |
+| `generating_sql` | "Đang tạo truy vấn và ước tính dung lượng quét…" | — |
+| `clarification` | `clarification_question` + **ô nhập tự do**; chip Tháng này · Quý này · Năm nay · Từ trước đến nay **chỉ hiện khi câu làm rõ hỏi về kỳ báo cáo** (tạm: nhận biết bằng từ khóa trong `clarification_question` — `isPeriodClarification`, KT-01) | Ô nhập/chip → `plan` mới **cùng `conversation_id`** |
+| `ready` | "Ước tính quét X MiB — dưới ngưỡng, đang chạy", Xem SQL thu gọn | FE tự gửi `execute {approved:false}` đúng 1 lần |
+| `awaiting_approval` | Thẻ duyệt vàng: SQL, MiB + byte, gợi ý giảm dung lượng. **Không ghi cứng** ngưỡng/trần (50/200 MiB chỉ là mặc định, Admin đổi được — KT-03) | Xác nhận chạy (`approved:true`, khóa nút khi đang gửi) · Sửa SQL (`revise`, khóa Xác nhận đến khi có preview mới) · Hủy |
+| `executing` | "Đang chạy truy vấn trên kho dữ liệu…" | — |
+| `completed` | Diễn giải → Biểu đồ (bar/line, tooltip; không vẽ khi `chart_spec=null`) → Bảng (rỗng: "Không có dữ liệu cho kỳ đã chọn"; đúng 1.000 dòng: "Đang hiển thị 1.000 dòng") → thanh thông tin (MiB, "Tổng thời gian của lượt hỏi" do FE đo từ `plan` tới `completed`, gồm cả lúc chờ duyệt — KT-08) | Xem SQL, 👍/👎 (chỉ tô màu sau khi POST /feedback trả 204 — KT-09) |
+| `blocked` | Thẻ đỏ: luôn hiện `error.message`; COST_LIMIT hiện "Ước tính quét"/"Giới hạn áp dụng cho lượt này" **chỉ khi** có `estimated_bytes`/`max_bytes_billed` (KT-03). Gợi ý theo `error.code` (KT-02): COST_LIMIT → thu hẹp khoảng thời gian; ACCESS_DENIED → **một** chỉ số được phép theo glossary (M01), không bao giờ gợi ý M12–M14 | Chip → `plan` mới; **không có nút chạy** |
+| `failed` | Thẻ xám "Hệ thống gặp lỗi khi xử lý" | Hỏi lại (gửi lại câu hỏi); **không có nút chạy** |
+| `cancelled` | "Bạn đã hủy truy vấn này." chỉ khi chính tab này đã gửi `cancel` thành công; mọi trường hợp khác "Lượt đã kết thúc.". Chỉ hiện "Đã hết hạn" khi BE trả lý do (KT-05) | **Không có nút chạy** |
+
+Lỗi HTTP khi thao tác: 409 `STALE_PLAN` → tải lại snapshot, báo "Đã có phiên bản SQL mới, vui lòng xem lại" (nếu snapshot mới là `cancelled` thì hiện "Lượt đã kết thúc."); 409 `APPROVAL_REQUIRED` → giữ thẻ duyệt; 422 → hiện `message`; 429 → "Bạn đang gửi quá nhanh, vui lòng thử lại sau X giây" (X từ `Retry-After`); 404 → "Không tìm thấy hội thoại"; 500 → thẻ lỗi + thử lại.
+
+## 7. Trang Admin (US-18 → US-23)
+- **Nhật ký:** bảng cột theo US-18 AC1, mới nhất trước; "Tải thêm" gửi nguyên `next_cursor`, ẩn khi `null`; 4 thẻ (tổng `processed_bytes`, số `awaiting`/có `approved_by`, số `blocked`, số `failed`) ghi rõ "tính trên dữ liệu đã tải" (G-03/G-04).
+- **Schema:** sửa `business_name_vi`, `description_vi`, `sample_values`, `is_allowed`; PATCH chỉ gửi `id` + trường đổi; 403 → "Không thể bật cột nhạy cảm/giá vốn theo chính sách"; hiện `updated_by`/`updated_at`.
+- **Cấu hình:** nhập MiB, đổi sang byte (×1.048.576) trước khi gửi; chặn khi `hitl > max` trước khi gửi; 422 hiện message; `low_stock_threshold` mặc định **3** (O-03).
+
+## 8. Định dạng (`lib/format.ts`)
+Mọi hàm định dạng nhận `number | string` (theo `api_spec`: row là object theo tên cột; Decimal và số nguyên ngoài miền an toàn của JavaScript trả dạng **chuỗi**). Chuỗi được chuyển số chỉ để hiển thị/vẽ; chuỗi không phải số hoặc `null` hiển thị nguyên văn/"—", không làm vỡ giao diện.
+- Tiền: `$12,345.67` (`Intl` en-US, USD, 2 chữ số thập phân).
+- Nhãn + đơn vị cột (`lib/columns.ts`, TODO KT-07): KPI đã biết lấy nhãn/đơn vị theo `business_glossary.md` (bảng `KPI_COLUMNS` có mã M-xx, không có M12–M14); cột chiều có nhãn tiếng Việt; **cột lạ giữ tên gốc, không tự đoán đơn vị**. Không đoán cột tiền theo hậu tố.
+- Tỷ lệ: KPI tỷ lệ trong glossary (M09, M10, M27, M29) đã ở thang 0–100 nên **không nhân 100**, hiển thị 1 chữ số thập phân + `%` (ví dụ `12.3%`). Hậu tố `_pct` chỉ là dấu hiệu bổ sung (Agent chưa bảo đảm hậu tố này cho mọi tỷ lệ).
+- Dung lượng: `127,07 MiB (133.245.462 byte)` (vi-VN); bytes nhận cả số và chuỗi.
+
+## 9. Bộ mock (theo file 09 mục 4)
+Các mã `A, TS, ONE, EMPTY, CLAR, CLAR-KY, B, B-REV, C, PII, WRITE, FAIL, CANCEL, EXPIRE` + lỗi HTTP + dữ liệu Admin (≥ 120 log, 7 bảng schema, settings `52428800 / 209715200 / 3`). Mock chọn kịch bản theo câu hỏi trùng khớp (không phân biệt hoa thường) hoặc từ khóa; câu không khớp → kịch bản `A`. SQL mock chỉ dùng `querypilot-data01.thelook_ecommerce_dw.<bảng>` và tên cột có trong `data_model.md`. Cột QC-09 (`users.first_name/last_name/email/street_address/postal_code/latitude/longitude`, `events.ip_address`) và cột giá vốn có `is_allowed=false`, bật lên → 403.
+- `CLAR` ("Doanh thu theo khu vực") chỉ hỏi quốc gia hay kho → không có chip, người dùng tự gõ. `CLAR-KY` ("Số đơn hợp lệ là bao nhiêu?") hỏi kỳ báo cáo → hiện chip kỳ; mock trả cùng kết quả M05 cho mọi kỳ.
+- `C`: message COST_LIMIT tạo theo trần hiện hành của settings; kèm `estimated_bytes` + `max_bytes_billed` (đề xuất BE, KT-03). `EXPIRE`: sau 20 giây → `cancelled`, FE hiện "Lượt đã kết thúc.".
+- KT-10: revise/execute/cancel khi trạng thái không cho phép → 409 `STALE_PLAN` (gồm execute/cancel khi đã `cancelled`); feedback trước `completed` → 422 `INVALID_REQUEST`; execute lặp lại cùng version sau khi đã có job → snapshot hiện hành, dùng lại đúng job (mock giữ `jobId`). Trang `/dev/mocks` có mục "Tự kiểm tra KT-10".
+
+> Ghi chú: `estimated_bytes` của `B` lấy theo file 09 (`133245462` ≈ 127,07 MiB); tài liệu BA ghi ≈ 145,5 MiB. Cả hai nằm trong khoảng 50–200 MiB nên hành vi giống nhau.
+
+## 10. Khoảng trống chờ BE
+Cột "Phản hồi Vũ 06/12 (PR #4)" tóm tắt bảng phản hồi của Vũ (đối chiếu `api_spec`, `business_glossary` và query preview ở BE #22). **Trạng thái**: ✅ đã chốt cách làm ở FE · ⏳ còn chờ BE.
+
+| Mã | Nguồn | FE làm (sau phản hồi) | Phản hồi Vũ 06/12 (PR #4) | Trạng thái |
+|---|---|---|---|---|
+| KT-01 | `user_stories` US-05 AC1, `user_journey` §2 (chip gợi ý) vs `api_spec` (clarification chỉ có `clarification_question`) | Ô nhập tự do luôn hiện; chip kỳ báo cáo chỉ hiện khi `isPeriodClarification` nhận ra câu làm rõ hỏi về kỳ (từ khóa: "kỳ báo cáo", "khoảng thời gian", "thời gian nào", "giai đoạn", "tháng/quý/năm nào") — **tạm** | Dùng `clarification_question`, giữ ô nhập tự do, trả lời bằng `plan` mới cùng `conversation_id`. API chưa trả danh sách gợi ý. Chỉ hiện chip kỳ khi đang làm rõ kỳ báo cáo | ✅ cách hiển thị · ⏳ danh sách gợi ý từ BE |
+| KT-02 | `user_journey` §6.1, US-15 AC2, US-16 AC1 (gợi ý thu hẹp) vs `api_spec` (blocked chỉ có `error`) | `error.message` + `getBlockedHint(code)`: COST_LIMIT → thu hẹp khoảng thời gian; ACCESS_DENIED → một chỉ số được phép (M01) | Hiện `error.message`; FE có thể thêm gợi ý theo mã lỗi như trên | ✅ |
+| KT-03 | US-15 AC2 (nêu dung lượng + trần) vs `api_spec` (blocked không có số byte) | Types có `estimated_bytes?`, `max_bytes_billed?` (tùy chọn); luôn hiện thông báo, số liệu chỉ hiện khi có giá trị; bỏ chữ "trần 200 MiB" ghi cứng ở mọi thẻ | US-15 cần số byte ước tính và trần áp dụng cho chính lượt đó. Đề xuất BE bổ sung `estimated_bytes` + `max_bytes_billed` cho `blocked`/COST_LIMIT. 200 MiB là mặc định Admin đổi được | ✅ cách hiển thị · ⏳ BE bổ sung 2 trường vào `api_spec` |
+| KT-04 | `api_spec` mục "Duyệt…" (409 `APPROVAL_REQUIRED`) vs mục "Audit và lỗi" (409 chỉ liệt kê `STALE_PLAN`) | `ErrorCode` giữ cả hai | Giữ `APPROVAL_REQUIRED` trong `ErrorCode`; BE cần đồng bộ danh sách lỗi chung | ✅ FE · ⏳ BE sửa `api_spec` |
+| KT-05 | G-02 (hết hạn → `cancelled` kèm thông báo) vs `api_spec` (cancelled chỉ trường chung); BE #18 | Khóa nút chạy; "Bạn đã hủy truy vấn này." chỉ khi tab này gửi `cancel` thành công, còn lại "Lượt đã kết thúc."; không tự đặt tên trường lý do | Với `cancelled`, khóa nút chạy và hiện "Lượt đã kết thúc". Chỉ hiện "Đã hết hạn" khi BE trả lý do. Việc người dùng chưa bấm Hủy ở tab hiện tại chưa đủ để suy ra nguyên nhân | ✅ cách hiển thị · ⏳ lý do hết hạn (BE #18) |
+| KT-06 | O-03 (`low_stock_threshold` = 3) vs `api_spec` (ghi 10) | Mock và giao diện dùng 3 | Xác nhận mặc định 3 theo O-03; sắp hết hàng khi tồn kho **nhỏ hơn** ngưỡng hiện hành. Ví dụ settings ghi 10 cần sửa phía BE | ✅ FE · ⏳ BE sửa ví dụ |
+| KT-07 | US-07 AC1, AC2, AC4 (tiêu đề tiếng Việt, cột tiền/tỷ lệ, ghi chú 1.000 dòng) vs `api_spec` (chỉ có `columns` là tên cột) | Nhãn/đơn vị KPI theo glossary (`KPI_COLUMNS`); tỷ lệ thang 0–100 định dạng trực tiếp; `_pct` chỉ là dấu hiệu bổ sung; cột lạ giữ tên gốc; đúng 1.000 dòng → "Đang hiển thị 1.000 dòng"; không thêm field metadata/truncated | Dùng glossary cho KPI đã biết; tỷ lệ 0–100 định dạng trực tiếp; cột lạ giữ tên gốc. Agent chưa bảo đảm hậu tố `_pct`. Đúng 1.000 dòng dùng "Đang hiển thị 1.000 dòng". Đề xuất BE bổ sung metadata cột và cờ truncated | ✅ cách hiển thị · ⏳ metadata cột + truncated |
+| KT-08 | US-10 AC3 (thời gian phản hồi) vs `api_spec` (không có trường) | FE đo `plan` → `completed`, nhãn "Tổng thời gian của lượt hỏi" | P0 đo ở FE được; đo từ plan đến completed thì ghi "Tổng thời gian của lượt hỏi" vì gồm cả thời gian chờ duyệt. Thời gian chạy BigQuery cần thống kê từ BE | ✅ (P0) |
+| KT-09 | US-24 AC1 (nút tô màu) vs `api_spec` (snapshot/turns không có `rating`) | Giữ 👍/👎 trong bộ nhớ chỉ sau khi POST /feedback trả 204; tải lại = chưa biết | P0 giữ rating trong bộ nhớ sau khi POST thành công (204, upsert theo user/query). Khôi phục từ lịch sử cần mở rộng hợp đồng `turns` | ✅ P0 · ⏳ `rating` trong `turns` |
+| KT-10 | `api_spec` mục cancel, revise, execute, feedback: chưa nêu mã lỗi khi gọi sai trạng thái | Mock: sai trạng thái revise/execute/cancel → 409 `STALE_PLAN`; feedback trước `completed` → 422 `INVALID_REQUEST`; execute lặp cùng version sau khi có job → snapshot hiện hành, cùng job | Sai version: 409 `STALE_PLAN`; thiếu duyệt: 409 `APPROVAL_REQUIRED`; mock thống nhất như cột bên trái; retry execute cùng job dùng lại job đã ghi nhận. BE cần test khi làm endpoint | ✅ mock · ⏳ BE test endpoint |
+
+Trong code đánh dấu `TODO(KT-xx)` tại đúng chỗ xử lý tạm.
+
+## 11. Ngoài phạm vi FE #1
+Nối API thật và Supabase thật (Sprint 2), middleware phía server, lọc log nâng cao (P1), duyệt ví dụ mẫu US-25 (P1), dbt metrics.
