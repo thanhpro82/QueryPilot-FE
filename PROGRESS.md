@@ -23,3 +23,4 @@
 - `2026-12-07 19:58` · `e241a4a` (`feat/fe-auth`) **nghan** — docs(worklog): ghi số PR B2 (#5) và log AI · *1 file(s)*
 - `2026-12-07 22:06` · `b6473ec` (`feat/fe-auth`) **nghan** — fix(auth): xử lý /auth/me theo phản hồi review và chế độ trộn đọc app_metadata (#1) · *11 file(s)*
 - `2026-12-07 22:46` · `10e8a05` (`fix/fe-auth-review`) **nghan** — docs(worklog): ghi số PR sửa theo review B2 · *1 file(s)*
+- `2026-12-07 23:55` · `9a16fc4` (`feat/fe-chat`) **nghan** — feat(chat): màn hỏi đáp đa lượt, thẻ duyệt HITL và kết quả (#1) · *26 file(s)*
