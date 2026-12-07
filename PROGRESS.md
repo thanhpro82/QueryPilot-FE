@@ -19,3 +19,4 @@
 - `2026-12-06 19:23` · `7bde549` (`feat/fe-skeleton`) **nghan** — docs(worklog): ghi tiến độ FE #1 B0–B1 ngày 06/12 · *1 file(s)*
 - `2026-12-06 20:05` · `3335384` (`feat/fe-skeleton`) **nghan** — fix(fe): cập nhật spec, types, mock theo phản hồi KT-01→KT-10 của Vũ (#1) · *10 file(s)*
 - `2026-12-06 21:19` · `5ca9e5d` (`feat/fe-skeleton`) **nghan** — docs(worklog): ghi tiến độ FE #1 ngày 06/12 – sửa theo phản hồi KT, B2 chuyển 07/12 · *1 file(s)*
+- `2026-12-07 19:07` · `651bc5b` (`feat/fe-auth`) **nghan** — feat(fe): đăng nhập, /auth/me và phân quyền route Analyst/Admin (#1) · *30 file(s)*
