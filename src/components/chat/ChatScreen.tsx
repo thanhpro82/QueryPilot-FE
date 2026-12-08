@@ -30,7 +30,7 @@ interface SampleQuestion {
   question: string;
 }
 
-/** Mock: đủ 14 câu của bộ mock (spec FE §9) kèm mã; real: câu "an toàn" từ business_glossary §7. */
+/** Mock: đủ các câu của bộ mock (spec FE §9) kèm mã; real: câu "an toàn" từ business_glossary §7. */
 const SAMPLE_QUESTIONS: readonly SampleQuestion[] = isMockMode
   ? MOCK_SCENARIOS.map((s) => ({ code: s.id, question: s.question }))
   : REAL_SAMPLE_QUESTIONS.map((question) => ({ code: null, question }));

@@ -27,9 +27,10 @@ const PERIOD_KEYWORDS = [
 ];
 
 /**
- * TODO(KT-01): api_spec chưa trả danh sách gợi ý; FE TẠM nhận biết câu làm rõ về kỳ báo cáo
- * bằng từ khóa trong `clarification_question`. Ô nhập tự do luôn hiện; chip kỳ chỉ hiện khi hàm này trả true.
- * Khi BE có trường gợi ý thì bỏ hàm này.
+ * KT-01: BE #18 (08/12) chốt KHÔNG có trường gợi ý riêng — 2–3 phương án nằm ngay trong `clarification_question`
+ * và FE hiển thị nguyên văn. BE giữ cụm hỏi "khoảng thời gian nào" khi thiếu kỳ, nên FE nhận biết câu làm rõ
+ * về kỳ báo cáo bằng từ khóa để hiện chip kỳ. Ô nhập tự do luôn hiện; chip kỳ chỉ hiện khi hàm này trả true.
+ * FE không đếm số vòng hỏi lại (BE giới hạn 2 vòng).
  */
 export function isPeriodClarification(clarificationQuestion: string): boolean {
   const q = normalizeText(clarificationQuestion);
@@ -48,10 +49,13 @@ export interface BlockedHint {
 }
 
 /**
- * Gợi ý theo `error.code` (Vũ: "FE có thể thêm gợi ý theo mã lỗi").
+ * Gợi ý theo `error.code` (Vũ: "FE có thể thêm gợi ý theo mã lỗi"). `error.message` của BE luôn là nội dung chính;
+ * hàm này chỉ thêm gợi ý hành động bên dưới.
  * - COST_LIMIT → thu hẹp khoảng thời gian.
  * - ACCESS_DENIED → MỘT chỉ số đã được phép theo business_glossary (M01). Không bao giờ gợi ý
  *   chỉ số bị chặn như giá vốn M12–M14 (Q-01) hay dữ liệu cá nhân (QC-09).
+ * - INVALID_REQUEST (BE #18: hết 2 vòng hỏi lại vẫn mơ hồ; message đã nêu kết luận + phương án) → nhắc nêu rõ
+ *   chỉ số, khoảng thời gian, nhóm/kênh. Không có chip (Hân chốt 08/12).
  * - Mã khác → không có gợi ý.
  */
 export function getBlockedHint(code: ErrorCode): BlockedHint | null {
@@ -65,6 +69,11 @@ export function getBlockedHint(code: ErrorCode): BlockedHint | null {
       return {
         text: "Bạn có thể hỏi về chỉ số được phép, ví dụ:",
         chips: ["Doanh thu thuần tháng này"],
+      };
+    case "INVALID_REQUEST":
+      return {
+        text: "Hãy hỏi lại và nêu rõ chỉ số, khoảng thời gian và nhóm/kênh cần xem.",
+        chips: [],
       };
     default:
       return null;
@@ -178,7 +187,7 @@ export function describeActionError(error: unknown): string {
 
 /**
  * Câu hỏi mẫu "an toàn" lấy từ business_glossary.md §7 (không hỏi lại, không cần duyệt, không bị chặn).
- * Chế độ mock hiện đủ 14 câu của bộ mock (spec FE §9) thay cho danh sách này.
+ * Chế độ mock hiện đủ các câu của bộ mock (spec FE §9) thay cho danh sách này.
  */
 export const REAL_SAMPLE_QUESTIONS: readonly string[] = [
   "Doanh thu quý 3/2025 theo danh mục?",

@@ -17,6 +17,7 @@ interface BlockedCardProps {
  * `blocked` (US-15, US-16, US-17; user_journey §6): thẻ đỏ, luôn hiện `error.message`, KHÔNG có nút chạy.
  * - TODO(KT-03): số byte ước tính / giới hạn áp dụng chỉ hiện khi snapshot có `estimated_bytes` / `max_bytes_billed`.
  * - TODO(KT-02): gợi ý theo `error.code` (`getBlockedHint`); không bao giờ gợi ý M12–M14 hay dữ liệu cá nhân.
+ * - BE #18: `INVALID_REQUEST` sau 2 vòng hỏi lại → `error.message` (kết luận BE đã hiểu) là nội dung chính, giữ xuống dòng.
  * Không hiện mã lỗi thô (NFR-04).
  */
 export function BlockedCard({ snapshot, interactive, onAsk }: BlockedCardProps) {
@@ -35,7 +36,7 @@ export function BlockedCard({ snapshot, interactive, onAsk }: BlockedCardProps) 
 
   return (
     <div role="alert" className="flex flex-col gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-900 dark:border-red-900 dark:bg-red-950 dark:text-red-100">
-      <p className="font-semibold">{snapshot.error.message}</p>
+      <p className="whitespace-pre-wrap font-semibold">{snapshot.error.message}</p>
       {isCost && (snapshot.estimated_bytes !== undefined || snapshot.max_bytes_billed !== undefined) && (
         <dl className="grid gap-1 sm:grid-cols-[auto_1fr] sm:gap-x-3">
           {snapshot.estimated_bytes !== undefined && (
@@ -55,7 +56,7 @@ export function BlockedCard({ snapshot, interactive, onAsk }: BlockedCardProps) 
       {hint && (
         <div className="flex flex-col gap-2">
           <p>{hint.text}</p>
-          {interactive && (
+          {interactive && hint.chips.length > 0 && (
             <div className="flex flex-wrap gap-2" role="group" aria-label="Gợi ý hỏi lại">
               {hint.chips.map((chip) => (
                 <Button

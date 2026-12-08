@@ -753,7 +753,7 @@ function BlockedPreview({ snapshot }: { snapshot: ErrorSnapshot }) {
   const hint = getBlockedHint(snapshot.error.code);
   return (
     <Alert tone="danger">
-      <p>{snapshot.error.message}</p>
+      <p className="whitespace-pre-wrap">{snapshot.error.message}</p>
       {snapshot.estimated_bytes !== undefined && (
         <p className="text-xs">Ước tính quét: {formatBytes(snapshot.estimated_bytes)}</p>
       )}
@@ -763,13 +763,15 @@ function BlockedPreview({ snapshot }: { snapshot: ErrorSnapshot }) {
       {hint && (
         <div className="mt-2 flex flex-col gap-1">
           <p className="text-xs">{hint.text}</p>
-          <div className="flex flex-wrap gap-1">
-            {hint.chips.map((chip) => (
-              <Badge key={chip} tone="neutral">
-                {chip}
-              </Badge>
-            ))}
-          </div>
+          {hint.chips.length > 0 && (
+            <div className="flex flex-wrap gap-1">
+              {hint.chips.map((chip) => (
+                <Badge key={chip} tone="neutral">
+                  {chip}
+                </Badge>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </Alert>
