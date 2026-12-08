@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { AppNav } from "@/components/auth/AppNav";
 import { AppSkeleton } from "@/components/auth/AppSkeleton";
+import { ConnectionErrorScreen } from "@/components/auth/ConnectionErrorScreen";
 import { NoRoleScreen } from "@/components/auth/NoRoleScreen";
 import { useAuth } from "@/lib/auth/auth-context";
 import { buildLoginUrl } from "@/lib/auth/redirect";
@@ -13,7 +14,8 @@ import { buildLoginUrl } from "@/lib/auth/redirect";
  * bảo vệ dữ liệu nằm ở BE (mọi endpoint kiểm tra JWT, Analyst gọi API Admin nhận 403).
  * - loading → skeleton, không render trang con (không nháy nội dung).
  * - unauthenticated → /login?next=<đường dẫn hiện tại> (hết hạn thêm reason=expired; tự đăng xuất thì không giữ next).
- * - no_role → màn "Tài khoản chưa được cấp quyền…" (KT-11).
+ * - no_role → màn "Tài khoản chưa được cấp quyền…" (KT-11: /auth/me 403 hoặc role sai).
+ * - connection_error → màn "Không kết nối được máy chủ…" có Thử lại / Đăng xuất (KT-11: mạng, 5xx, mã chưa mô tả).
  */
 export default function AppLayout({ children }: { children: ReactNode }) {
   const { state } = useAuth();
@@ -27,6 +29,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   }, [state, router]);
 
   if (state.status === "no_role") return <NoRoleScreen />;
+  if (state.status === "connection_error") return <ConnectionErrorScreen />;
   if (state.status !== "authenticated") return <AppSkeleton />;
 
   return (

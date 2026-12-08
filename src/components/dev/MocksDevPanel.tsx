@@ -11,6 +11,8 @@ import {
   subscribeMockControl,
 } from "@/lib/api/mock/control";
 import { useAuth } from "@/lib/auth/auth-context";
+import { retryMe } from "@/lib/auth/auth-store";
+import { authMode } from "@/lib/config";
 import { MOCK_SCENARIOS, SQL_B_REVISED, type MockScenario } from "@/lib/api/mock/scenarios";
 import { formatCell, getColumnKind, getColumnLabel, isNumericKind, rowCountNote } from "@/lib/columns";
 import { formatBytes, formatDuration, formatPct, formatUSD } from "@/lib/format";
@@ -100,6 +102,15 @@ function snapshotLabel(s: Snapshot): string {
       return s.status;
   }
 }
+
+/** Nút giả lập GET /auth/me lỗi (KT-11): 403 → NoRoleScreen; 503 và lỗi mạng → ConnectionErrorScreen. */
+const ME_ERROR_KEYS: readonly { key: string; label: string }[] = [
+  { key: "403", label: "Giả lập /auth/me → 403" },
+  { key: "503", label: "Giả lập /auth/me → 503" },
+  { key: "network", label: "Giả lập /auth/me → lỗi mạng" },
+];
+
+const isPureMockAuth = authMode === "mock";
 
 export function MocksDevPanel() {
   const user = useSyncExternalStore(subscribeMockControl, getMockUser, getMockUser);
@@ -377,6 +388,14 @@ export function MocksDevPanel() {
     }
   }
 
+  /** KT-11: đặt lỗi cho lần gọi kế tiếp rồi gọi lại /auth/me (một lần) để thấy màn tương ứng. */
+  function simulateMeError(key: string) {
+    const preset = MOCK_HTTP_ERRORS.find((p) => p.key === key);
+    if (!preset) return;
+    setNextMockError(preset);
+    void retryMe();
+  }
+
   function simulate401Now() {
     const preset = MOCK_HTTP_ERRORS.find((p) => p.status === 401);
     if (!preset) return;
@@ -413,12 +432,34 @@ export function MocksDevPanel() {
             Hiện tại: <strong>{user ? `${user.email} (${user.role})` : "chưa đăng nhập"}</strong>
           </p>
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" variant="secondary" disabled={user?.role === "analyst"} onClick={() => void switchMockRole("analyst")}>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={!isPureMockAuth || user?.role === "analyst"}
+              onClick={() => void switchMockRole("analyst")}
+            >
               Chuyển nhanh: analyst@demo
             </Button>
-            <Button size="sm" variant="secondary" disabled={user?.role === "admin"} onClick={() => void switchMockRole("admin")}>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={!isPureMockAuth || user?.role === "admin"}
+              onClick={() => void switchMockRole("admin")}
+            >
               Chuyển nhanh: admin@demo
             </Button>
+          </div>
+          {!isPureMockAuth && (
+            <p className="text-xs text-amber-700 dark:text-amber-300">
+              Chế độ trộn (Supabase + API mock): vai trò lấy từ app_metadata của phiên Supabase, không đổi được ở đây.
+            </p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            {ME_ERROR_KEYS.map(({ key, label }) => (
+              <Button key={key} size="sm" variant="secondary" onClick={() => simulateMeError(key)}>
+                {label}
+              </Button>
+            ))}
           </div>
           <Button size="sm" variant="secondary" onClick={simulate401Now}>
             Giả lập 401 ngay (→ đăng xuất, về /login)

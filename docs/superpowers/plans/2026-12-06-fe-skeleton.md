@@ -36,22 +36,38 @@ Quyết định chi tiết ở spec §4; KT-11 ở spec §10. Đổi `name` tron
 | 2.4 | Guard `(app)/layout.tsx` (skeleton, `/login?next=`), nav theo vai trò, màn `no_role` (KT-11); `(app)/admin/layout.tsx` chặn Analyst; khung `/admin/{logs,schema,settings}` gọi thử API (403 → `error.message`); khung `/chat` | `src/app/(app)/**`, `src/components/auth/*`, `src/components/admin/AdminPlaceholder.tsx`, `src/components/chat/ChatPlaceholder.tsx` | analyst không thấy "Quản trị", gõ `/admin/logs` thấy "Chức năng này chỉ dành cho Quản trị viên."; admin thấy cả hai | `feat(auth): GET /auth/me và tách điều hướng Analyst/Admin (#1)` |
 | 2.5 | 401: real làm mới 1 lần; mock đăng xuất ngay; giữ câu đang gõ theo `me.id`; `/dev/mocks` có "Chuyển nhanh analyst/admin" + "Giả lập 401 ngay" | `src/components/dev/MocksDevPanel.tsx`, `src/app/(app)/dev/mocks/page.tsx` | `/chat` gõ dở → "Giả lập 401" → login có "Phiên đăng nhập đã hết hạn" → đăng nhập lại → câu còn nguyên | gộp vào 2.4 |
 | 2.6 | Spec §4/§9/§10 + plan B2 | 2 file `docs/superpowers/` | đọc lại | `docs(fe): cập nhật spec và plan B2 (#1)` |
+| 2.8 | Sửa theo review Vũ PR #5: chế độ trộn đọc `app_metadata.role` từ phiên Supabase (bỏ gán analyst mặc định); `/auth/me` 3 nhánh 401 / 403 hoặc role sai / mạng-5xx-mã chưa mô tả; `ConnectionErrorScreen`; nút giả lập 403/503/lỗi mạng | `src/lib/api/mock/{index,control}.ts`, `src/lib/auth/{auth-store,draft}.ts`, `src/components/auth/ConnectionErrorScreen.tsx`, `src/app/(app)/layout.tsx`, `src/app/login/LoginForm.tsx`, `src/components/dev/MocksDevPanel.tsx`, spec §4/§10 | `/dev/mocks`: "→ 403" → màn chưa được cấp quyền (chỉ có Đăng xuất); "→ 503" và "→ lỗi mạng" → màn mất kết nối, bấm "Thử lại" vào lại được; thử đăng nhập thật bằng tài khoản test (tự nhập trên trình duyệt, không ghi vào file) | `fix(auth): xử lý /auth/me theo phản hồi review và chế độ trộn đọc app_metadata (#1)` |
 | 2.7 | Thử chế độ `real` thiếu Supabase: đặt `NEXT_PUBLIC_API_MODE=real` trong `.env.local` | — | login báo thiếu cấu hình, không vào được; xóa `.env.local` sau khi thử | — |
 
 **Kịch bản thử tay B2 (mode mock):** (1) `/chat` khi chưa đăng nhập → `/login?next=%2Fchat`; (2) sai email / sai mật khẩu → cùng một câu; (3) analyst: không có "Quản trị", `/admin/logs` → màn 403; (4) admin: thấy cả hai, `/admin/logs` tải được log; (5) 401 giữ câu đang gõ; (6) Đăng xuất → `/login`, vào lại `/chat` bị chuyển về login; (7) `/login?next=//evil.com` → sau đăng nhập về `/chat`; (8) `/dev/mocks` đặt 403 rồi mở Nhật ký → màn không có quyền với message của API.
 
-## B3 — Màn hỏi đáp (checkbox 3, 07/12 – 08/12 sáng)
+## B3 — Màn hỏi đáp (checkbox 3, 07/12 – 08/12 sáng · nhánh `feat/fe-chat`)
+Quyết định B3 ở spec §6 (Hân chốt 07/12); KT-13, KT-14 ở spec §10. Không đổi lớp API, types, auth/guard B2.
+
 | # | Việc | File | Kiểm tra | Commit gợi ý |
 |---|---|---|---|---|
-| 3.1 | `useQueryTurn` (plan → subscribe → tự `execute approved:false` 1 lần ở `ready`, đo "Tổng thời gian của lượt hỏi" plan → completed — KT-08) + `useConversation` (giữ `conversation_id`, danh sách lượt) | `src/hooks/*` | lint/build | `feat(chat): quản lý lượt hỏi và hội thoại (#1)` |
-| 3.2 | Trang chat + `ChatInput` (khóa khi trống) + `TurnView` + `StatusBubble` cho các trạng thái tiến trình | `src/app/(app)/chat/**`, `src/components/chat/*` | mock A: thấy analyzing → generating_sql → ready → executing → completed | `feat(chat): màn hỏi đáp đa lượt (#1)` |
-| 3.3 | `ResultView`: Diễn giải → `ResultChart` (Recharts bar/line, tooltip) → `ResultTable` (định dạng, rỗng, đúng 1.000 dòng → "Đang hiển thị 1.000 dòng") → `InfoBar` + Xem SQL | `src/components/chat/Result*.tsx`, `InfoBar.tsx` | mock A (bar 26 dòng), TS (line), ONE (không biểu đồ), EMPTY (thông báo rỗng) | `feat(chat): bảng, biểu đồ và diễn giải kết quả (#1)` |
+| 3.1 | `useConversation` (giữ `conversation_id`, danh sách lượt, plan → subscribe, tự `execute approved:false` 1 lần cho mỗi (query_id, version) ở `ready`, đo "Tổng thời gian của lượt hỏi" plan → completed — KT-08, đọc lại snapshot mỗi 10 giây khi thẻ duyệt còn mở) + `useQueryTurn` (duyệt / sửa SQL / hủy / đánh giá, 409 → tải lại snapshot) + câu chữ trạng thái và `describeActionError` | `src/hooks/{useConversation,useQueryTurn}.ts`, `src/lib/turn-ui.ts` | lint/build | `feat(chat): quản lý lượt hỏi và hội thoại (#1)` |
+| 3.2 | Màn chat ở `chat/layout.tsx` (giữ trạng thái khi URL đổi `/chat` ↔ `/chat/<id>`) + `ChatScreen` (màn trống có câu hỏi mẫu) + `ChatInput` (khóa khi trống / đang xử lý / 429, giữ cơ chế lưu câu đang gõ B2) + `TurnView` (10 trạng thái) + `StatusBubble` + `SqlPreview` | `src/app/(app)/chat/{layout,page}.tsx`, `src/app/(app)/chat/[conversationId]/page.tsx`, `src/components/chat/{ChatScreen,ChatInput,TurnView,StatusBubble,SqlPreview}.tsx` | mock A: thấy analyzing → generating_sql → ready → executing → completed | `feat(chat): màn hỏi đáp đa lượt (#1)` |
+| 3.3 | `ResultView`: Diễn giải → `ResultChart` (Recharts bar/line, tooltip; không vẽ khi `chart_spec` null, ≤ 1 dòng hoặc x/y không có trong `columns`) → `ResultTable` (nhãn `KPI_COLUMNS`, định dạng, rỗng, đúng 1.000 dòng → "Đang hiển thị 1.000 dòng") → `InfoBar` + Xem SQL | `src/components/chat/{ResultView,ResultChart,ResultTable,InfoBar}.tsx` | mock A (bar 26 dòng), TS (line), ONE (không biểu đồ), EMPTY (thông báo rỗng) | `feat(chat): bảng, biểu đồ và diễn giải kết quả (#1)` |
 | 3.4 | `ClarificationCard`: ô nhập tự do + chip kỳ báo cáo chỉ khi câu làm rõ hỏi về kỳ (`isPeriodClarification`, TODO KT-01) | `ClarificationCard.tsx` | mock CLAR: không có chip, gõ câu trả lời → lượt mới cùng `conversation_id`; mock CLAR-KY: hiện chip kỳ, bấm chip → lượt mới | `feat(chat): câu hỏi làm rõ và chip gợi ý (#1)` |
-| 3.5 | `ApprovalCard`: Xác nhận / Sửa SQL / Hủy, khóa nút khi gửi và khi chờ preview mới, xử lý 409 | `ApprovalCard.tsx` | mock B: xác nhận → completed; sửa → B-REV version 2 → ready; hủy → cancelled "Bạn đã hủy truy vấn này."; EXPIRE → cancelled "Lượt đã kết thúc." (không hiện "Đã hết hạn", KT-05); không ghi cứng "trần 200 MiB"; giả lập 409 | `feat(chat): thẻ duyệt HITL (#1)` |
-| 3.6 | `BlockedCard` (`error.message` + gợi ý theo `error.code` qua `getBlockedHint`, số byte/trần chỉ hiện khi có, TODO KT-02/KT-03), `FailedCard` (Hỏi lại), thông báo 429 | `BlockedCard.tsx`, `FailedCard.tsx` | mock C (có số byte + trần theo settings), PII, WRITE (1 gợi ý chỉ số được phép), FAIL; giả lập 429 thấy số giây | `feat(chat): thẻ chặn và thẻ lỗi kèm gợi ý (#1)` |
-| 3.7 | `FeedbackButtons` (chỉ `completed`, đổi được 👍↔👎, chỉ tô màu sau khi POST /feedback trả 204, tải lại = chưa biết — KT-09) + `ConversationSidebar` (GET /conversations, mở lại hội thoại, 404) | `FeedbackButtons.tsx`, `ConversationSidebar.tsx` | đánh giá → nút tô màu; mở hội thoại cũ thấy đúng thứ tự, hỏi tiếp được; giao diện mobile | `feat(chat): đánh giá câu trả lời và lịch sử hội thoại (#1)` |
+| 3.5 | `ApprovalCard`: Xác nhận / Sửa SQL / Hủy, khóa nút khi gửi và khi chờ preview mới, xử lý 409; không ghi cứng ngưỡng/trần (TODO KT-13); mock có nút "Điền SQL mẫu đã lọc (mock)" | `ApprovalCard.tsx` | mock B: xác nhận → completed; B-REV: sửa → ready v2 → completed; CANCEL → "Bạn đã hủy truy vấn này."; EXPIRE → sau 20 giây "Lượt đã kết thúc." (không hiện "Đã hết hạn", KT-05); giả lập 409 ở `/dev/mocks` | `feat(chat): thẻ duyệt HITL (#1)` |
+| 3.6 | `BlockedCard` (`error.message` + gợi ý theo `error.code` qua `getBlockedHint`, số byte/trần chỉ hiện khi có, TODO KT-02/KT-03), `FailedCard` (Hỏi lại), thông báo 429 | `BlockedCard.tsx`, `FailedCard.tsx` | mock C (có số byte + trần theo settings), PII, WRITE (1 gợi ý chỉ số được phép), FAIL (Hỏi lại tạo lượt mới); giả lập 429 thấy số giây | `feat(chat): thẻ chặn và thẻ lỗi kèm gợi ý (#1)` |
+| 3.7 | `FeedbackButtons` (chỉ `completed`, đổi được 👍↔👎, chỉ tô màu sau 204 — KT-09) + `ConversationSidebar` (GET /conversations, mở lại hội thoại, 404, ngăn kéo trên mobile — TODO KT-14); xóa `ChatPlaceholder.tsx` | `FeedbackButtons.tsx`, `ConversationSidebar.tsx` | đánh giá → nút tô màu; mở hội thoại cũ thấy đúng thứ tự, hỏi tiếp được; giao diện mobile | `feat(chat): đánh giá câu trả lời và lịch sử hội thoại (#1)` |
 
-Sau B3 chụp màn hình từng mock để đính kèm PR.
+**14 kịch bản chạy từ `/chat` (mock, màn trống có sẵn 14 câu mẫu kèm mã):**
+| Mã | Gõ/bấm | Thao tác thêm |
+|---|---|---|
+| A, TS, ONE, EMPTY | Câu mẫu tương ứng | — |
+| CLAR | "Doanh thu theo khu vực" | Gõ câu trả lời (không có chip) |
+| CLAR-KY | "Số đơn hợp lệ là bao nhiêu?" | Bấm chip kỳ |
+| B | Câu phễu | Xác nhận chạy |
+| B-REV | Câu phễu "(thử sửa SQL)" | Sửa SQL → "Điền SQL mẫu đã lọc (mock)" → Gửi SQL đã sửa |
+| CANCEL | Câu phễu "(thử hủy)" | Hủy |
+| EXPIRE | Câu phễu "(thử hết hạn duyệt)" | Chờ ~20–30 giây |
+| C, PII, WRITE | Câu mẫu tương ứng | Bấm chip gợi ý → lượt mới |
+| FAIL | "Giả lập lỗi dịch vụ" | Hỏi lại |
+
+Giả lập 409/422/429/404/500: đặt ở `/dev/mocks` rồi thao tác ở `/chat`. Sau B3 chụp màn hình từng mock để đính kèm PR.
 
 ## B4 — Trang Admin (checkbox 4, 08/12)
 | # | Việc | File | Kiểm tra | Commit gợi ý |

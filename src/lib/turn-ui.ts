@@ -3,7 +3,9 @@
  * Dùng chung cho trang /dev/mocks và màn hỏi đáp (B3). Mỗi chỗ tạm có đánh dấu TODO(KT-xx).
  */
 
-import type { ErrorCode } from "@/types/api";
+import { isApiError } from "@/lib/api/types";
+import type { ErrorCode, QueryStatus } from "@/types/api";
+import { formatMiB } from "./format";
 import { normalizeText } from "./text";
 
 // ---------------------------------------------------------------------------
@@ -92,3 +94,95 @@ export function cancelledMessage(cancelledByMe: boolean): string {
  * TODO(KT-08): muốn hiện thời gian chạy BigQuery cần BE trả thống kê.
  */
 export const TURN_DURATION_LABEL = "Tổng thời gian của lượt hỏi";
+
+// ---------------------------------------------------------------------------
+// B3 · Câu chữ theo trạng thái (user_journey §2) và lỗi thao tác (spec FE §6)
+// ---------------------------------------------------------------------------
+
+/** Câu hiển thị cho 3 trạng thái tiến trình (user_journey §2). */
+export const PROGRESS_TEXT = {
+  analyzing: "Đang phân tích câu hỏi…",
+  generating_sql: "Đang tạo truy vấn và ước tính dung lượng quét…",
+  executing: "Đang chạy truy vấn trên kho dữ liệu…",
+} as const satisfies Partial<Record<QueryStatus, string>>;
+
+/** `ready`: "Ước tính quét X MiB — dưới ngưỡng, đang chạy" (user_journey §2, §3 bước 3). */
+export function readyText(estimatedBytes: number): string {
+  return `Ước tính quét ${formatMiB(estimatedBytes)} — dưới ngưỡng, đang chạy`;
+}
+
+/**
+ * Thẻ duyệt (US-11 AC2, user_journey §5.1).
+ * TODO(KT-13): snapshot `awaiting_approval` chưa có ngưỡng duyệt / trần áp dụng cho lượt và chưa có gợi ý
+ * giảm dung lượng từ BE; Analyst không đọc được /admin/settings (403). FE KHÔNG ghi số ngưỡng/trần
+ * (50/200 MiB chỉ là mặc định, Admin đổi được) và dùng gợi ý tĩnh dưới đây.
+ */
+export const APPROVAL_TITLE = "Truy vấn này cần bạn xác nhận trước khi chạy";
+export const APPROVAL_REASON = "Dung lượng ước tính đạt mức cần bạn xác nhận trước khi chạy.";
+export const APPROVAL_HINT = "Gợi ý: thu hẹp khoảng thời gian (ví dụ 1 quý) để giảm dung lượng quét.";
+
+/** Thẻ lỗi dịch vụ (user_journey §2). */
+export const FAILED_TITLE = "Hệ thống gặp lỗi khi xử lý";
+
+/** Kết quả rỗng (US-07 AC3). */
+export const EMPTY_RESULT_TEXT = "Không có dữ liệu cho kỳ đã chọn";
+
+/** Khóa ô nhập khi lượt cuối đang chạy hoặc chờ duyệt (quyết định B3 số 1, Hân chốt 07/12). */
+export const BUSY_STATUSES: readonly QueryStatus[] = [
+  "analyzing",
+  "generating_sql",
+  "ready",
+  "executing",
+  "awaiting_approval",
+];
+
+export function inputLockedReason(status: QueryStatus | null): string | null {
+  if (status === null || !BUSY_STATUSES.includes(status)) return null;
+  return status === "awaiting_approval"
+    ? "Hãy xác nhận, sửa hoặc hủy truy vấn đang chờ duyệt trước khi hỏi tiếp."
+    : "Đang xử lý câu hỏi trước, vui lòng chờ.";
+}
+
+/**
+ * Đổi lỗi khi gọi API thành câu tiếng Việt cho người dùng (spec FE §6). KHÔNG bao giờ trả mã lỗi (NFR-04).
+ * - 403/422: hiện `message` do BE trả (BE trả tiếng Việt; spec §4 quyết định 4).
+ * - 409/404/429/5xx/lỗi mạng: câu cố định của FE.
+ */
+export function describeActionError(error: unknown): string {
+  if (!isApiError(error)) return "Hệ thống gặp lỗi khi xử lý, vui lòng thử lại.";
+  if (error.status === 0) return "Không kết nối được máy chủ, vui lòng thử lại.";
+  switch (error.status) {
+    case 401:
+      return "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.";
+    case 403:
+    case 422:
+      return error.message || "Yêu cầu không hợp lệ.";
+    case 404:
+      return "Không tìm thấy hội thoại.";
+    case 409:
+      return error.code === "APPROVAL_REQUIRED"
+        ? "Truy vấn này cần bạn xác nhận trước khi chạy."
+        : "Đã có phiên bản SQL mới, vui lòng xem lại.";
+    case 429:
+      return error.retryAfter !== undefined
+        ? `Bạn đang gửi quá nhanh, vui lòng thử lại sau ${error.retryAfter} giây.`
+        : "Bạn đang gửi quá nhanh, vui lòng thử lại sau.";
+    default:
+      return "Hệ thống gặp lỗi khi xử lý, vui lòng thử lại.";
+  }
+}
+
+// ---------------------------------------------------------------------------
+// B3 · Câu hỏi mẫu ở chế độ real (Hân chốt 07/12)
+// ---------------------------------------------------------------------------
+
+/**
+ * Câu hỏi mẫu "an toàn" lấy từ business_glossary.md §7 (không hỏi lại, không cần duyệt, không bị chặn).
+ * Chế độ mock hiện đủ 14 câu của bộ mock (spec FE §9) thay cho danh sách này.
+ */
+export const REAL_SAMPLE_QUESTIONS: readonly string[] = [
+  "Doanh thu quý 3/2025 theo danh mục?",
+  "GMV tháng 9/2025 là bao nhiêu?",
+  "Sản phẩm nào sắp hết hàng ở kho Chicago?",
+  "Tỷ lệ hoàn trả của đồ nữ năm 2025",
+];

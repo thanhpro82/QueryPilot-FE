@@ -9,7 +9,8 @@
  * sau khi đã có job → trả snapshot hiện hành và dùng lại đúng job đã ghi nhận (api_spec mục "Duyệt…").
  */
 
-import { APPROVAL_TTL_MINUTES, LOGS_PAGE_SIZE } from "@/lib/config";
+import { getSupabase } from "@/lib/auth/supabase";
+import { APPROVAL_TTL_MINUTES, authMode, LOGS_PAGE_SIZE } from "@/lib/config";
 import { formatMiB } from "@/lib/format";
 import {
   STREAM_END_STATUSES,
@@ -32,7 +33,7 @@ import {
   PROTECTED_COLUMN_IDS,
 } from "./admin-data";
 import { getAuthHooks } from "../http";
-import { getMockUser, takeNextMockError } from "./control";
+import { getMockUser, setMockUser, takeNextMockError } from "./control";
 import { getScenario, matchScenario, type MockFlow, type MockScenario } from "./scenarios";
 
 /** Khoảng cách giữa 2 snapshot (spec: ~600 ms). */
@@ -128,6 +129,39 @@ async function enter(): Promise<Me> {
     fail(401, "UNAUTHENTICATED", "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.");
   }
   return user;
+}
+
+/**
+ * GET /auth/me ở CHẾ ĐỘ TRỘN (có NEXT_PUBLIC_SUPABASE_* nhưng NEXT_PUBLIC_API_MODE=mock).
+ * Chế độ này chỉ để thử FE khi BE chưa sẵn sàng (BE #24); quyền thật vẫn do BE kiểm tra JWT.
+ * Áp đúng luật BE (Vũ, PR #5): không có phiên → 401 UNAUTHENTICATED; role thiếu hoặc ngoài
+ * analyst/admin → 403 ACCESS_DENIED. Chỉ đọc app_metadata (do server quản lý), KHÔNG đọc user_metadata.
+ * Không log token hay phiên ra console.
+ */
+async function getMeFromSupabaseSession(): Promise<Me> {
+  await sleep(MOCK_LATENCY_MS);
+  const injected = takeNextMockError();
+  if (injected) {
+    if (injected.status === 401) getAuthHooks().onUnauthenticated();
+    throw injected;
+  }
+  const supabase = getSupabase();
+  const session = supabase ? (await supabase.auth.getSession()).data.session : null;
+  if (!session) {
+    setMockUser(null);
+    getAuthHooks().onUnauthenticated();
+    fail(401, "UNAUTHENTICATED", "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.");
+  }
+  const role: unknown = session.user.app_metadata?.role;
+  if (role !== "analyst" && role !== "admin") {
+    setMockUser(null);
+    fail(403, "ACCESS_DENIED", "Quyền truy cập không hợp lệ.");
+  }
+  // email có thể trống nếu tài khoản Supabase không dùng email (ví dụ số điện thoại).
+  const me: Me = { id: session.user.id, email: session.user.email ?? "", role };
+  // Các API mock khác (Admin) dùng người dùng này để áp quyền.
+  setMockUser(me);
+  return { ...me };
 }
 
 async function enterAdmin(): Promise<Me> {
@@ -401,6 +435,7 @@ export const mockApi: ApiClient = {
   mode: "mock",
 
   async getMe() {
+    if (authMode === "supabase") return getMeFromSupabaseSession();
     return { ...(await enter()) };
   },
 

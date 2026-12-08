@@ -4,6 +4,8 @@
 - **Người viết:** Hân (BA + FE) · **Ngày:** 06/12/2026 · **Reviewer:** Thành
 - **Căn cứ (chỉ các nguồn này):** `QueryPilot-BE/docs/` trên `develop` (commit `402102a`): `api_spec.md`, `safety_and_hitl.md`, `user_journey.md` v1.2, `user_stories.md` (E1–E8), `business_glossary.md` (QC-09); các quyết định đã chốt ngày 06/12 (Q-01, Q-05, G-01 → G-04, O-01, O-03, body `execute`/`feedback`).
 - **Cập nhật 06/12 (tối):** sửa theo bảng phản hồi KT-01 → KT-10 của Vũ trong PR #4 (xem §10).
+- **Cập nhật 07/12 (tối, review PR #5):** §4 quyết định 5 (3 nhánh `/auth/me`) và 6 (chế độ trộn đọc `app_metadata.role`); §10 KT-11 đã chốt.
+- **Cập nhật 07/12 (B3, Hân chốt):** §2 màn hỏi đáp đặt ở `chat/layout.tsx`, thêm `ChatScreen`, `SqlPreview`; §6 thêm quyết định B3 (khóa Gửi, chỉ lượt cuối thao tác, lượt mở lại từ lịch sử, đọc lại snapshot khi chờ duyệt, câu hỏi mẫu); §10 thêm KT-13, KT-14.
 - **Cập nhật 07/12 (B2):** §4 ghi quyết định đăng nhập/phân quyền (gồm quyết định 403 thay KT-12); §9 đổi thành bảng 14 kịch bản theo yêu cầu PM (PR #4); §10 thêm KT-11.
 - **Tiêu chí nghiệm thu issue:** `npm run lint` + `npm run build` xanh; mọi trạng thái giao diện chạy được bằng mock; đổi sang API thật chỉ bằng `NEXT_PUBLIC_API_MODE=real`.
 
@@ -21,8 +23,9 @@ src/
     page.tsx                   # chuyển hướng: có phiên → /chat, chưa → /login
     login/page.tsx             # + LoginForm.tsx (client, đọc ?next / ?reason)
     (app)/layout.tsx           # guard đăng nhập + thanh điều hướng theo vai trò
-    (app)/chat/page.tsx        # hội thoại mới
-    (app)/chat/[conversationId]/page.tsx
+    (app)/chat/layout.tsx      # ChatScreen (B3): giữ trạng thái khi URL đổi giữa /chat và /chat/<id>
+    (app)/chat/page.tsx        # hội thoại mới (trang rỗng, giao diện ở layout)
+    (app)/chat/[conversationId]/page.tsx  # mở lại hội thoại (trang rỗng, giao diện ở layout)
     (app)/admin/layout.tsx     # guard role=admin, ngược lại hiện thông báo 403
     (app)/admin/logs/page.tsx
     (app)/admin/schema/page.tsx
@@ -43,7 +46,7 @@ src/
   lib/auth/{supabase,mock-auth,auth-store,auth-context,draft,redirect}.ts(x)
   hooks/{useQueryTurn,useConversation}.ts
   components/ui/               # Button, Card, Badge, Spinner, Alert (Tailwind)
-  components/chat/             # ChatInput, TurnView, StatusBubble, ClarificationCard, ApprovalCard,
+  components/chat/             # ChatScreen, ChatInput, TurnView, StatusBubble, SqlPreview, ClarificationCard, ApprovalCard,
                                # BlockedCard, FailedCard, ResultView, ResultChart, ResultTable, InfoBar,
                                # FeedbackButtons, ConversationSidebar
   components/auth/             # AppNav, AppSkeleton, ForbiddenScreen, NoRoleScreen
@@ -88,9 +91,15 @@ Vai trò **chỉ** lấy từ `/auth/me`, không đọc từ JWT hay metadata ph
 2. **401** (US-01 AC3): real làm mới phiên 1 lần rồi gọi lại (`http.ts`); vẫn 401 → lưu câu đang gõ vào `sessionStorage` `qp:draft` = `{userId, text}`, đăng xuất, về `/login?next=…&reason=expired` với thông báo "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.". Mock không có làm mới phiên nên 401 là đăng xuất ngay (mock gọi cùng `onUnauthenticated`). Nhiều request cùng 401 chỉ xử lý 1 lần. Sau đăng nhập lại, ô nhập khôi phục câu đang gõ **chỉ khi cùng `me.id`**. Tự bấm Đăng xuất thì xóa `qp:draft` và không giữ `next`.
 3. **`next`** chỉ nhận đường dẫn nội bộ (bắt đầu bằng `/`, không phải `//`, không có `\` hay ký tự điều khiển, không phải `/login`); còn lại về `/chat`.
 4. **403 (thay KT-12):** 403 do guard route (Analyst vào trang Admin) → câu cố định của US-02 AC2 "Chức năng này chỉ dành cho Quản trị viên."; 403 `ACCESS_DENIED` từ API → hiện `error.message` do BE trả (tải trang Admin bị 403 → màn không có quyền với message đó; 403 khi lưu, ví dụ bật cột nhạy cảm ở Schema → Alert tại chỗ với message đó).
-5. **Tài khoản chưa có vai trò (KT-11, tạm):** `/auth/me` lỗi (trừ 401) hoặc `role` không phải `analyst`/`admin` → **không** mặc định là analyst; hiện "Tài khoản chưa được cấp quyền, vui lòng liên hệ quản trị viên." kèm nút Đăng xuất.
-6. **Chế độ trộn** `API_MODE=mock` + có biến Supabase (chỉ để thử): đăng nhập thật bằng Supabase, API vẫn là mock nên `me` lấy từ mock (mặc định analyst, đổi được ở `/dev/mocks`).
-7. Trang `/dev/mocks` nằm sau guard; có "Chuyển nhanh analyst@demo / admin@demo" (đọc lại `/auth/me`, nav đổi ngay) và "Giả lập 401 ngay". Khung `/chat` (B2) có nút "Giả lập 401" ở mode mock để thử US-01 AC3.
+5. **Kết quả `GET /auth/me` (KT-11, đã chốt theo phản hồi Vũ PR #5: role thiếu/sai → 403 `ACCESS_DENIED`; token thiếu/hỏng → 401 `UNAUTHENTICATED`; Supabase Auth chưa sẵn sàng → có thể 503).** FE xử lý theo **HTTP status**, 3 nhánh, mọi nhánh lỗi đều giữ guard và không render nội dung app:
+   - **401** → đăng xuất, về `/login` kèm "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại." (riêng 401 ngay khi vừa bấm Đăng nhập: form báo "Đăng nhập không thành công, vui lòng thử lại.").
+   - **403 `ACCESS_DENIED`**, hoặc **200 với `role` ngoài `analyst`/`admin`** → `NoRoleScreen` "Tài khoản chưa được cấp quyền, vui lòng liên hệ quản trị viên." + nút Đăng xuất. **Không** mặc định là analyst.
+   - **Lỗi mạng** (`ApiError.status = 0`), **5xx (gồm 503)** → `ConnectionErrorScreen` "Không kết nối được máy chủ, vui lòng thử lại." + nút "Thử lại" (gọi lại `/auth/me`) + nút Đăng xuất. Không hiện `NoRoleScreen`.
+   - **404 / 422 / 429** (BE chưa mô tả cho `/auth/me`) → FE xếp vào `connection_error` (màn có "Thử lại", không mở nội dung app).
+   - "Thử lại" (`retryMe`) chỉ chạy khi người dùng bấm, không tự gọi lặp lại. Không log token hay phiên ra console.
+   - `SERVICE_UNAVAILABLE` chưa có trong `api_spec` → **không** thêm vào type `ErrorCode`; 503 chuẩn hóa theo HTTP status (`defaultCodeForStatus` → `INTERNAL_ERROR`, message mặc định).
+6. **Chế độ trộn** (có `NEXT_PUBLIC_SUPABASE_*` nhưng `NEXT_PUBLIC_API_MODE=mock`) **chỉ để thử FE khi BE chưa sẵn sàng (BE #24); quyền thật vẫn do BE kiểm tra.** Đăng nhập thật bằng Supabase; mock `GET /auth/me` trả `{id: session.user.id, email: session.user.email, role: session.user.app_metadata.role}` lấy từ phiên Supabase hiện tại và áp đúng luật BE: không có phiên → 401; `role` thiếu hoặc ngoài `analyst`/`admin` → 403 `ACCESS_DENIED`. **Chỉ đọc `app_metadata`** (server quản lý), không đọc `user_metadata`. Bản nháp `qp:draft` luôn khóa theo `me.id` (ở chế độ này là ID người dùng Supabase); chưa có `me.id` thì không lưu/khôi phục. Mock thuần (không có biến Supabase) giữ `analyst@demo` / `admin@demo`; nút "Chuyển nhanh" ở `/dev/mocks` chỉ dùng được ở mock thuần.
+7. Trang `/dev/mocks` nằm sau guard; có "Chuyển nhanh analyst@demo / admin@demo" (đọc lại `/auth/me`, nav đổi ngay) và "Giả lập 401 ngay". Thêm 3 nút "Giả lập /auth/me → 403 / 503 / lỗi mạng" (KT-11); danh sách lỗi HTTP giả lập có thêm 503 và lỗi mạng. Khung `/chat` (B2) có nút "Giả lập 401" ở mode mock để thử US-01 AC3.
 
 ## 5. Lớp API
 `ApiClient` (một interface cho mock và real) gồm: `getMe`, `plan({question, conversation_id?})`, `getQuery(id)`, `subscribe(id, onSnapshot, signal)`, `revise(id, {version, sql})`, `execute({query_id, version, approved})`, `cancel(id, {version})`, `listConversations`, `getConversation(id)`, `sendFeedback({query_id, rating})`, `getLogs(cursor?)`, `getAdminSchema`, `patchAdminSchema(body)`, `getAdminSettings`, `patchAdminSettings(body)`.
@@ -120,7 +129,17 @@ Vai trò **chỉ** lấy từ `/auth/me`, không đọc từ JWT hay metadata ph
 | `failed` | Thẻ xám "Hệ thống gặp lỗi khi xử lý" | Hỏi lại (gửi lại câu hỏi); **không có nút chạy** |
 | `cancelled` | "Bạn đã hủy truy vấn này." chỉ khi chính tab này đã gửi `cancel` thành công; mọi trường hợp khác "Lượt đã kết thúc.". Chỉ hiện "Đã hết hạn" khi BE trả lý do (KT-05) | **Không có nút chạy** |
 
-Lỗi HTTP khi thao tác: 409 `STALE_PLAN` → tải lại snapshot, báo "Đã có phiên bản SQL mới, vui lòng xem lại" (nếu snapshot mới là `cancelled` thì hiện "Lượt đã kết thúc."); 409 `APPROVAL_REQUIRED` → giữ thẻ duyệt; 422 → hiện `message`; 429 → "Bạn đang gửi quá nhanh, vui lòng thử lại sau X giây" (X từ `Retry-After`); 404 → "Không tìm thấy hội thoại"; 500 → thẻ lỗi + thử lại.
+Lỗi HTTP khi thao tác: 409 `STALE_PLAN` → tải lại snapshot, báo "Đã có phiên bản SQL mới, vui lòng xem lại" (nếu snapshot mới là `cancelled` thì hiện "Lượt đã kết thúc."); 409 `APPROVAL_REQUIRED` → giữ thẻ duyệt; 422 → hiện `message`; 429 → "Bạn đang gửi quá nhanh, vui lòng thử lại sau X giây" (X từ `Retry-After`); 404 → "Không tìm thấy hội thoại"; 500 → thẻ lỗi + thử lại. Mọi câu lỗi đi qua `describeActionError` (`lib/turn-ui.ts`): 403/422 hiện `message` của BE, còn lại câu cố định của FE; **không bao giờ hiện mã lỗi** (NFR-04).
+
+**Quyết định B3 (07/12, Hân chốt)**
+1. **Khóa Gửi** khi lượt cuối đang `analyzing`/`generating_sql`/`ready`/`executing` hoặc `awaiting_approval` (gợi ý "Hãy xác nhận, sửa hoặc hủy truy vấn đang chờ duyệt trước khi hỏi tiếp."). Mở lại ở `clarification`/`completed`/`blocked`/`failed`/`cancelled`. 429 → khóa Gửi, đếm ngược theo `Retry-After`.
+2. **Chỉ lượt cuối được thao tác** chip làm rõ, chip gợi ý khi bị chặn, Hỏi lại và thẻ duyệt; lượt cũ chỉ đọc. 👍/👎 và Xem SQL dùng được ở mọi lượt `completed`.
+3. **Lượt mở lại từ lịch sử:** không có thời điểm bắt đầu → ẩn "Tổng thời gian của lượt hỏi" (KT-08); 👍/👎 chưa chọn (KT-09); `cancelled` → "Lượt đã kết thúc." (KT-05); lượt cuối đang `ready` → vẫn tự `execute {approved:false}` 1 lần (execute lặp an toàn theo api_spec); đang `awaiting_approval` → thẻ duyệt thao tác được; đang xử lý → theo dõi SSE tiếp.
+4. **Tự execute** ở `ready` đúng 1 lần cho mỗi cặp (`query_id`, `version`); sau `revise` ra `ready` version mới thì tự chạy version đó.
+5. **Thẻ duyệt còn mở** (SSE đã đóng ở `awaiting_approval`): FE đọc lại `GET /query/{query_id}` mỗi 10 giây khi tab đang hiển thị, để thấy lượt hết hạn chuyển `cancelled` (G-02) mà không cần bấm nút.
+6. **Hội thoại mới** xóa `conversation_id` và danh sách lượt, URL về `/chat`; lượt đầu không gửi `conversation_id` (US-04 AC3). Khi BE cấp `conversation_id`, URL đổi sang `/chat/<id>` mà không tải lại trang.
+7. **Câu hỏi mẫu** ở màn trống (bấm chỉ điền vào ô nhập): mock hiện đủ 14 câu của §9 kèm mã; real hiện 4 câu "an toàn" từ `business_glossary` §7 (doanh thu theo danh mục, GMV tháng, sắp hết hàng ở kho Chicago, tỷ lệ hoàn trả đồ nữ).
+8. Ở mock, thẻ duyệt có nút "Điền SQL mẫu đã lọc (mock)" để chạy được kịch bản B-REV từ `/chat`.
 
 ## 7. Trang Admin (US-18 → US-23)
 - **Nhật ký:** bảng cột theo US-18 AC1, mới nhất trước; "Tải thêm" gửi nguyên `next_cursor`, ẩn khi `null`; 4 thẻ (tổng `processed_bytes`, số `awaiting`/có `approved_by`, số `blocked`, số `failed`) ghi rõ "tính trên dữ liệu đã tải" (G-03/G-04).
@@ -154,7 +173,7 @@ Mọi hàm định dạng nhận `number | string` (theo `api_spec`: row là obj
 | WRITE | Xóa các đơn hàng bị hủy | analyzing → blocked (ACCESS_DENIED, trước dry-run) | US-17 AC1 |
 | FAIL | Giả lập lỗi dịch vụ | analyzing → generating_sql → failed (INTERNAL_ERROR) | `user_journey` §2 (trạng thái `failed`); không có US P0 riêng |
 
-Lỗi HTTP giả lập (trang `/dev/mocks`, áp cho đúng 1 lần gọi kế tiếp): 401, 403, 404, 409 `STALE_PLAN`, 409 `APPROVAL_REQUIRED`, 422, 429 (`Retry-After` 30), 500. 401 trong mock đi cùng đường xử lý với real (§4 quyết định 2). Mock chọn kịch bản theo câu hỏi trùng khớp (không phân biệt hoa thường) hoặc từ khóa; câu không khớp → kịch bản `A`. SQL mock chỉ dùng `querypilot-data01.thelook_ecommerce_dw.<bảng>` và tên cột có trong `data_model.md`. Cột QC-09 (`users.first_name/last_name/email/street_address/postal_code/latitude/longitude`, `events.ip_address`) và cột giá vốn có `is_allowed=false`, bật lên → 403.
+Lỗi HTTP giả lập (trang `/dev/mocks`, áp cho đúng 1 lần gọi kế tiếp): 401, 403, 404, 409 `STALE_PLAN`, 409 `APPROVAL_REQUIRED`, 422, 429 (`Retry-After` 30), 500, 503, lỗi mạng (status 0). 401 trong mock đi cùng đường xử lý với real (§4 quyết định 2). Mock chọn kịch bản theo câu hỏi trùng khớp (không phân biệt hoa thường) hoặc từ khóa; câu không khớp → kịch bản `A`. SQL mock chỉ dùng `querypilot-data01.thelook_ecommerce_dw.<bảng>` và tên cột có trong `data_model.md`. Cột QC-09 (`users.first_name/last_name/email/street_address/postal_code/latitude/longitude`, `events.ip_address`) và cột giá vốn có `is_allowed=false`, bật lên → 403.
 - `CLAR` ("Doanh thu theo khu vực") chỉ hỏi quốc gia hay kho → không có chip, người dùng tự gõ. `CLAR-KY` ("Số đơn hợp lệ là bao nhiêu?") hỏi kỳ báo cáo → hiện chip kỳ; mock trả cùng kết quả M05 cho mọi kỳ.
 - `C`: message COST_LIMIT tạo theo trần hiện hành của settings; kèm `estimated_bytes` + `max_bytes_billed` (đề xuất BE, KT-03). `EXPIRE`: sau 20 giây → `cancelled`, FE hiện "Lượt đã kết thúc.".
 - KT-10: revise/execute/cancel khi trạng thái không cho phép → 409 `STALE_PLAN` (gồm execute/cancel khi đã `cancelled`); feedback trước `completed` → 422 `INVALID_REQUEST`; execute lặp lại cùng version sau khi đã có job → snapshot hiện hành, dùng lại đúng job (mock giữ `jobId`). Trang `/dev/mocks` có mục "Tự kiểm tra KT-10".
@@ -176,7 +195,9 @@ Cột "Phản hồi Vũ 06/12 (PR #4)" tóm tắt bảng phản hồi của Vũ 
 | KT-08 | US-10 AC3 (thời gian phản hồi) vs `api_spec` (không có trường) | FE đo `plan` → `completed`, nhãn "Tổng thời gian của lượt hỏi" | P0 đo ở FE được; đo từ plan đến completed thì ghi "Tổng thời gian của lượt hỏi" vì gồm cả thời gian chờ duyệt. Thời gian chạy BigQuery cần thống kê từ BE | ✅ (P0) |
 | KT-09 | US-24 AC1 (nút tô màu) vs `api_spec` (snapshot/turns không có `rating`) | Giữ 👍/👎 trong bộ nhớ chỉ sau khi POST /feedback trả 204; tải lại = chưa biết | P0 giữ rating trong bộ nhớ sau khi POST thành công (204, upsert theo user/query). Khôi phục từ lịch sử cần mở rộng hợp đồng `turns` | ✅ P0 · ⏳ `rating` trong `turns` |
 | KT-10 | `api_spec` mục cancel, revise, execute, feedback: chưa nêu mã lỗi khi gọi sai trạng thái | Mock: sai trạng thái revise/execute/cancel → 409 `STALE_PLAN`; feedback trước `completed` → 422 `INVALID_REQUEST`; execute lặp cùng version sau khi có job → snapshot hiện hành, cùng job | Sai version: 409 `STALE_PLAN`; thiếu duyệt: 409 `APPROVAL_REQUIRED`; mock thống nhất như cột bên trái; retry execute cùng job dùng lại job đã ghi nhận. BE cần test khi làm endpoint | ✅ mock · ⏳ BE test endpoint |
-| KT-11 | `api_spec` (`GET /auth/me` chỉ mô tả 200) + `safety_and_hitl` §2 (role lấy từ metadata do server quản lý) | `/auth/me` lỗi (trừ 401) hoặc `role` không phải `analyst`/`admin` → **không** mặc định analyst; màn "Tài khoản chưa được cấp quyền, vui lòng liên hệ quản trị viên." + nút Đăng xuất (`NoRoleScreen`) | Chưa phản hồi (mới, 07/12). Cần Vũ chốt `/auth/me` trả gì khi tài khoản Supabase chưa được gán role (403? 404? `role` khác?) | ✅ FE tạm (hướng an toàn) · ⏳ Vũ chốt hợp đồng |
+| KT-11 | `api_spec` (`GET /auth/me` chỉ mô tả 200) + `safety_and_hitl` §2 (role lấy từ metadata do server quản lý) | 401 → đăng xuất, về `/login` "Phiên đăng nhập đã hết hạn"; 403 hoặc 200 với role sai → `NoRoleScreen` + Đăng xuất; mạng/5xx (gồm 503) và 404/422/429 → `ConnectionErrorScreen` có "Thử lại" + Đăng xuất (§4 quyết định 5) | BE chốt (PR #5): role thiếu/sai → 403 `ACCESS_DENIED`; token thiếu/hỏng → 401 `UNAUTHENTICATED`; Supabase Auth chưa sẵn sàng → có thể 503. `SERVICE_UNAVAILABLE` chưa có trong `api_spec`, FE xử lý theo HTTP status | ✅ đã chốt theo phản hồi Vũ (PR #5) |
+| KT-13 | US-11 AC2 + `user_journey` §5.1 (thẻ duyệt nêu ngưỡng duyệt, trần và gợi ý giảm dung lượng) vs `api_spec` (`awaiting_approval` chỉ có `sql, version, estimated_bytes, requires_approval`); Analyst không đọc được `/admin/settings` (403) | Thẻ duyệt hiện MiB + byte + phiên bản; **không** ghi số ngưỡng/trần; câu "Dung lượng ước tính đạt mức cần bạn xác nhận trước khi chạy."; gợi ý tĩnh "thu hẹp khoảng thời gian (ví dụ 1 quý)" (`APPROVAL_HINT`, `TODO(KT-13)`); không thêm field vào types | — (mới, 07/12) | ⏳ Vũ: có bổ sung ngưỡng duyệt + trần áp dụng cho lượt vào preview snapshot không; tên trường do Vũ đặt (có thể đi cùng đề xuất KT-03) |
+| KT-14 | US-28 AC1 vs `api_spec` `GET /conversations` (chỉ `id`, `title`; không nêu thứ tự, không có thời điểm) | Giữ nguyên thứ tự BE trả; không hiện thời gian (`TODO(KT-14)` trong `ConversationSidebar`); mock trả mới cập nhật trước | — (mới, 07/12) | ⏳ Vũ: chốt thứ tự trả về (đề xuất mới cập nhật trước) |
 
 Trong code đánh dấu `TODO(KT-xx)` tại đúng chỗ xử lý tạm.
 
