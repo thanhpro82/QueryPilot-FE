@@ -27,3 +27,4 @@
 - `2026-12-08 00:05` · `fb08b5d` (`feat/fe-chat`) **nghan** — docs(worklog): ghi số PR B3 · *1 file(s)*
 - `2026-12-08 00:52` · `951cf74` (`feat/fe-admin`) **nghan** — feat(admin): trang nhật ký, quản lý schema và cấu hình ngưỡng (#1) · *19 file(s)*
 - `2026-12-08 00:58` · `e1a0d5f` (`feat/fe-admin`) **nghan** — docs(worklog): ghi số PR B4 · *1 file(s)*
+- `2026-12-08 20:46` · `58db5e3` (`chore/fe-review-followups`) **nghan** — chore(fe): sửa theo review #7 #8, nút thử lại ở ready và script chạy demo (#1) · *10 file(s)*
