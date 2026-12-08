@@ -172,8 +172,9 @@ export interface LogSummary {
 /**
  * Thẻ số liệu tính trên MỌI dòng đã tải, không theo bộ lọc (G-04).
  * "Cần duyệt": api_spec ghi "lượt chạy thẳng có approved_by=null" → đếm awaiting_approval hoặc approved_by ≠ null.
- * TODO(KT-16): lượt cần duyệt nhưng bị hủy/hết hạn trước khi duyệt không có dấu hiệu trong log → chưa đếm được.
- * TODO(KT-17): đếm theo dòng; chưa rõ mỗi lượt là một dòng hay nhiều dòng.
+ * KT-16 ✅ (PR #8) – hạn chế đã biết: lượt cần duyệt nhưng bị hủy/hết hạn trước khi duyệt không có dấu hiệu
+ * trong log → chưa đếm được.
+ * KT-17 ✅ (PR #8): mỗi query_id 1 dòng đại diện mới nhất → đếm theo dòng = đếm theo lượt.
  */
 export function summarizeLogs(items: readonly LogItem[]): LogSummary {
   const summary: LogSummary = {
@@ -200,7 +201,7 @@ export function summarizeLogs(items: readonly LogItem[]): LogSummary {
   return summary;
 }
 
-/** Khóa React cho một dòng log (TODO(KT-17): query_id có thể lặp nếu BE ghi nhiều dòng cho một lượt). */
+/** Khóa React cho một dòng log (KT-17 ✅: query_id không lặp; giữ thêm version/created_at/vị trí cho chắc). */
 export function logRowKey(item: LogItem, index: number): string {
   return `${item.query_id}|${item.version ?? "-"}|${item.created_at}|${index}`;
 }
@@ -211,7 +212,7 @@ export function logRowKey(item: LogItem, index: number): string {
 
 /**
  * Gợi ý cột bị chính sách máy chủ khóa: QC-09 (business_glossary) + giá vốn (Q-01, data_model).
- * TODO(KT-18): AdminSchemaItem chưa có cờ "khóa theo chính sách" → FE chỉ gắn nhãn, KHÔNG khóa công tắc;
+ * KT-18 ✅ (PR #8): AdminSchemaItem chưa có cờ "khóa theo chính sách" → FE chỉ gắn nhãn, KHÔNG khóa công tắc;
  * quyết định cuối là 403 ACCESS_DENIED của BE.
  */
 const QC09_COLUMN_IDS: ReadonlySet<string> = new Set([
@@ -293,7 +294,7 @@ export function schemaDraftFrom(item: AdminSchemaItem): SchemaDraft {
 
 /**
  * PATCH /admin/schema chỉ gửi id + trường đã đổi. Không có trường nào đổi → null (không gửi).
- * TODO(KT-19): chưa có giới hạn độ dài / cho phép rỗng → FE không chặn, dựa 422 của BE.
+ * KT-19 ✅ (PR #8): chưa có giới hạn độ dài / cho phép rỗng → FE không chặn, dựa 422 + message tiếng Việt của BE.
  */
 export function buildSchemaPatch(item: AdminSchemaItem, draft: SchemaDraft, includeSamples: boolean): AdminSchemaPatch | null {
   const patch: AdminSchemaPatch = { id: item.id };
@@ -384,7 +385,7 @@ export interface SettingsValidation {
  * Kiểm tra ở FE trước khi gửi PATCH /admin/settings (US-23 AC2): số nguyên dương (byte sau khi đổi từ MiB),
  * ngưỡng duyệt ≤ trần trên cấu hình SAU KHI GHÉP (giống BE). Chỉ đưa vào patch trường đã đổi
  * (đổi = chuỗi đang gõ khác chuỗi điền sẵn, tránh gửi nhầm do làm tròn MiB).
- * TODO(KT-19): chưa có giới hạn trên → FE không chặn, BE trả 422 thì hiện message.
+ * KT-19 ✅ (PR #8): chưa có giới hạn trên → FE không chặn, BE trả 422 thì hiện message tiếng Việt.
  */
 export function validateSettings(current: AdminSettings, initial: SettingsInput, input: SettingsInput): SettingsValidation {
   const errors: SettingsErrors = {};

@@ -40,4 +40,5 @@
 
 | Thành viên | Công việc thực hiện | Trạng thái | Đầu ra / Bằng chứng | Thời lượng |
 | :--- | :--- | :--- | :--- | :--- |
-| Lê Thị Ngọc Hân | [#1](https://github.com/thanhpro82/QueryPilot-FE/issues/1) B4: `/admin/logs` (bảng 14 trường, Tải thêm theo `next_cursor`, lọc trên dữ liệu đã tải, 4 thẻ số liệu, hộp chi tiết), `/admin/schema` (sửa mô tả, bật/tắt cột, xử lý 403/404/422), `/admin/settings` (MiB→byte, kiểm tra ngưỡng ≤ trần); spec §7, KT-15→KT-19; 21 kịch bản thử | 🔍 Ready for review | [PR #8](https://github.com/thanhpro82/QueryPilot-FE/pull/N) | 3h |
+| Lê Thị Ngọc Hân | [#1](https://github.com/thanhpro82/QueryPilot-FE/issues/1) B4: `/admin/logs` (bảng 14 trường, Tải thêm theo `next_cursor`, lọc trên dữ liệu đã tải, 4 thẻ số liệu, hộp chi tiết), `/admin/schema` (sửa mô tả, bật/tắt cột, xử lý 403/404/422), `/admin/settings` (MiB→byte, kiểm tra ngưỡng ≤ trần); spec §7, KT-15→KT-19; 21 kịch bản thử | 🔍 Ready for review | [PR #8](https://github.com/thanhpro82/QueryPilot-FE/pull/8) | 3h |
+| Lê Thị Ngọc Hân | [#1](https://github.com/thanhpro82/QueryPilot-FE/issues/1) Sửa theo review #7–#8: autoExecute cho phép chạy lại sau lỗi mạng; spec §10 chốt KT-13→KT-19; thêm `npm run verify`, `npm run demo` và VS Code task theo góp ý mentor | 🔍 Ready for review | [PR #9](https://github.com/thanhpro82/QueryPilot-FE/pull/9) | 1h |
