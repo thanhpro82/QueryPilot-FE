@@ -28,3 +28,4 @@
 - `2026-12-08 00:52` · `951cf74` (`feat/fe-admin`) **nghan** — feat(admin): trang nhật ký, quản lý schema và cấu hình ngưỡng (#1) · *19 file(s)*
 - `2026-12-08 00:58` · `e1a0d5f` (`feat/fe-admin`) **nghan** — docs(worklog): ghi số PR B4 · *1 file(s)*
 - `2026-12-08 20:46` · `58db5e3` (`chore/fe-review-followups`) **nghan** — chore(fe): sửa theo review #7 #8, nút thử lại ở ready và script chạy demo (#1) · *10 file(s)*
+- `2026-12-08 21:46` · `3c271aa` (`feat/fe-sync-be18`) **nghan** — feat(fe): đồng bộ hỏi lại 2 vòng và gợi ý INVALID_REQUEST theo BE #18 (#1) · *9 file(s)*
