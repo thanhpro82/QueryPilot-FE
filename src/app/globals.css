@@ -1,26 +1,179 @@
 @import "tailwindcss";
 
+/*
+ * Giao diện QueryPilot (Việc 3 — làm mới giao diện, chữ Be Vietnam Pro + IBM Plex Mono, màu zinc/blue như giao diện cũ).
+ *
+ * 1. Chế độ tối do thuộc tính data-theme trên <html> quyết định (script chống nháy trong app/layout.tsx đặt
+ *    trước khi vẽ). Tailwind v4: biến thể `dark:` bám theo data-theme thay vì prefers-color-scheme.
+ * 2. Token ngữ nghĩa (canvas, surface, ink, muted, line, accent, success/warning/danger) đổi theo chế độ.
+ * 3. Cầu nối tạm: cỡ chữ text-xs/text-sm được ánh xạ lại theo thang chữ mới để màn chưa chuyển sang token
+ *    (đợt 2, 3) vẫn đủ cỡ. Màu zinc/blue... của Tailwind giữ nguyên giá trị gốc.
+ */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/*
+ * Bảng màu (Hân chốt 08/12): giữ màu của giao diện cũ — trung tính zinc + nhấn blue-600.
+ * Màu trạng thái dịu: xanh lá CHỈ cho "thành công" (badge completed), hổ phách cho cảnh báo, đỏ cho lỗi/chặn.
+ * accent        = nền nút chính (cả hai chế độ #2563EB, chữ trắng 5,2:1).
+ * accent-link   = chữ/biểu tượng màu nhấn trên nền thường (link, icon badge info, vòng focus).
+ * accent-soft / accent-text = nền nhấn nhạt và chữ đặt trên nó (mục nav đang chọn).
+ * line-strong   = viền ô nhập/nút phụ, ≥ 3:1 với nền (WCAG 1.4.11).
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
+  --canvas: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #fafafa;
+  --ink: #18181b;
+  --muted: #52525b;
+  --line: #e4e4e7;
+  --line-strong: #71717a;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --on-accent: #ffffff;
+  --accent-soft: #eff6ff;
+  --accent-text: #1d4ed8;
+  --accent-link: #1d4ed8;
+  --focus: #2563eb;
+  --success: #15803d;
+  --success-soft: #f0fdf4;
+  --warning: #b45309;
+  --warning-soft: #fffbeb;
+  --danger: #b91c1c;
+  --danger-soft: #fef2f2;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #09090b;
+  --surface: #09090b;
+  --surface-2: #18181b;
+  --ink: #f4f4f5;
+  --muted: #a1a1aa;
+  --line: #27272a;
+  --line-strong: #71717a;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --on-accent: #ffffff;
+  --accent-soft: #172554;
+  --accent-text: #bfdbfe;
+  --accent-link: #60a5fa;
+  --focus: #60a5fa;
+  --success: #86efac;
+  --success-soft: #052e16;
+  --warning: #fcd34d;
+  --warning-soft: #451a03;
+  --danger: #fca5a5;
+  --danger-soft: #450a0a;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-be-vietnam), ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-on-accent: var(--on-accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-text: var(--accent-text);
+  --color-accent-link: var(--accent-link);
+  --color-focus: var(--focus);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  /* Giữ tên cũ cho code đang dùng bg-background / text-foreground. */
+  --color-background: var(--canvas);
+  --color-foreground: var(--ink);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@theme {
+  /* Thang chữ (spec FE "Giao diện"): meta 14 · nội dung 16 · h3 18 · lead 20 · h2 24 · h1 30. Không chữ nào < 14px. */
+  --text-xs: 0.875rem;
+  --text-xs--line-height: 1.25rem;
+  --text-sm: 1rem;
+  --text-sm--line-height: 1.625rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.625rem;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.625rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.875rem;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 2rem;
+  --text-3xl: 1.875rem;
+  --text-3xl--line-height: 2.375rem;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.625;
+  }
+
+  code,
+  kbd,
+  pre,
+  samp {
+    font-family: var(--font-mono);
+  }
+
+  ::selection {
+    background: var(--accent-soft);
+    color: var(--ink);
+  }
+
+  /* Focus bàn phím luôn thấy rõ (WCAG 2.4.7, 2.4.11): vòng 2px màu nhấn, cách 2px. */
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  /* Ô nhập cũ dùng outline-none + focus:ring nhạt: vẫn ép vòng focus khi dùng bàn phím. */
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline: 2px solid var(--focus) !important;
+    outline-offset: 1px;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  summary {
+    cursor: pointer;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Tôn trọng prefers-reduced-motion: bỏ chuyển cảnh; spinner quay chậm (vẫn có chữ trạng thái đi kèm). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .animate-pulse {
+    animation: none !important;
+  }
+
+  .animate-spin {
+    animation-duration: 2.4s !important;
+  }
 }

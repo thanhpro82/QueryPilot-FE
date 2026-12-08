@@ -3,17 +3,28 @@ import type { ButtonHTMLAttributes } from "react";
 type Variant = "primary" | "secondary" | "danger" | "ghost";
 type Size = "sm" | "md";
 
+/**
+ * Một kiểu nút cho cả app (Nielsen: nhất quán; chống thao tác nhầm):
+ * - primary: nền màu nhấn đặc — hành động chính (Gửi, Chạy, Duyệt).
+ * - secondary: viền rõ, nền bề mặt — hành động phụ.
+ * - danger: viền + chữ đỏ, chỉ tô đỏ khi rê/nhấn → khác hẳn nút chính cả về hình lẫn màu (Hủy ≠ Duyệt).
+ * - ghost: không viền, cho thao tác nhẹ trong thanh công cụ.
+ * Disabled: nền xám nhạt, viền đứt, chữ phụ — vẫn đọc được, không trông như nút hỏng.
+ */
 const VARIANTS: Record<Variant, string> = {
-  primary: "bg-blue-600 text-white hover:bg-blue-700 disabled:bg-blue-300",
+  primary:
+    "bg-accent text-on-accent hover:bg-accent-hover disabled:border disabled:border-dashed disabled:border-line-strong disabled:bg-surface-2 disabled:text-muted",
   secondary:
-    "border border-zinc-300 bg-white text-zinc-800 hover:bg-zinc-50 disabled:text-zinc-400 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800",
-  danger: "bg-red-600 text-white hover:bg-red-700 disabled:bg-red-300",
-  ghost: "text-zinc-700 hover:bg-zinc-100 disabled:text-zinc-400 dark:text-zinc-200 dark:hover:bg-zinc-800",
+    "border border-line-strong bg-surface text-ink hover:bg-surface-2 disabled:border-dashed disabled:bg-surface-2 disabled:text-muted",
+  danger:
+    "border border-danger bg-surface text-danger hover:bg-danger hover:text-surface disabled:border-dashed disabled:border-line-strong disabled:bg-surface-2 disabled:text-muted",
+  ghost: "text-ink hover:bg-surface-2 disabled:text-muted",
 };
 
+/** Vùng bấm: md 44px, sm 40px (góp ý mentor ≥ 40px). */
 const SIZES: Record<Size, string> = {
-  sm: "h-8 px-3 text-sm",
-  md: "h-10 px-4 text-sm",
+  sm: "min-h-10 px-3 text-sm",
+  md: "min-h-11 px-4 text-sm",
 };
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -25,7 +36,7 @@ export function Button({ variant = "primary", size = "md", className = "", type 
   return (
     <button
       type={type}
-      className={`inline-flex items-center justify-center gap-2 rounded-md font-medium transition-colors disabled:cursor-not-allowed ${VARIANTS[variant]} ${SIZES[size]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-md font-medium transition-colors duration-150 disabled:cursor-not-allowed ${VARIANTS[variant]} ${SIZES[size]} ${className}`}
       {...props}
     />
   );

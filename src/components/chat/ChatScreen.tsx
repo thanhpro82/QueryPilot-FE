@@ -170,7 +170,7 @@ export function ChatScreen({ userId }: { userId: string }) {
   );
 
   return (
-    <div className="flex h-[calc(100dvh-3.5rem)] min-h-0">
+    <div className="flex h-[calc(100dvh-4rem)] min-h-0">
       {/* Sidebar cố định trên màn rộng */}
       <aside className="hidden w-64 shrink-0 border-r border-zinc-200 md:flex md:flex-col dark:border-zinc-800">{sidebar}</aside>
 
