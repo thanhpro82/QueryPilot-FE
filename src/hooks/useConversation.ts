@@ -153,6 +153,7 @@ export function useConversation({ onConversationCreated }: UseConversationOption
   const autoExecute = useCallback(
     async (snapshot: PreviewSnapshot, gen: number) => {
       const key = `${snapshot.query_id}:${snapshot.version}`;
+      // Giữ khóa trong lúc gọi để không gửi trùng; chỉ giữ hẳn khi execute thành công (review #7).
       if (autoExecuted.current.has(key)) return;
       autoExecuted.current.add(key);
       updateTurn(snapshot.query_id, (t) => ({ ...t, pending: "execute", notice: null }));
@@ -162,15 +163,20 @@ export function useConversation({ onConversationCreated }: UseConversationOption
         applySnapshotRef.current(next, gen);
         followRef.current(snapshot.query_id);
       } catch (error) {
-        if (gen !== generation.current) return;
+        if (gen !== generation.current) {
+          autoExecuted.current.delete(key);
+          return;
+        }
         if (isApiError(error) && error.code === "STALE_PLAN") {
-          // spec §6: tải lại snapshot hiện hành.
+          // spec §6: tải lại snapshot hiện hành (khóa vẫn giữ trong lúc này để không tự gọi lại ngay).
           try {
             applySnapshotRef.current(await api.getQuery(snapshot.query_id), gen);
           } catch {
             // giữ thông báo bên dưới
           }
         }
+        // Lỗi → bỏ khóa: snapshot ready nhận lại sau hoặc nút "Thử lại" chạy lại được cùng query_id:version.
+        autoExecuted.current.delete(key);
         updateTurn(snapshot.query_id, (t) => ({ ...t, notice: describeActionError(error) }));
       } finally {
         if (gen === generation.current) updateTurn(snapshot.query_id, (t) => ({ ...t, pending: t.pending === "execute" ? null : t.pending }));
@@ -207,6 +213,16 @@ export function useConversation({ onConversationCreated }: UseConversationOption
   useEffect(() => {
     applySnapshotRef.current = applySnapshot;
   }, [applySnapshot]);
+
+  /** Nút "Thử lại" của lượt ready tự chạy bị lỗi (review #7): cùng khóa query_id:version nên không gửi trùng. */
+  const retryExecute = useCallback(
+    (queryId: string) => {
+      const turn = getTurn(queryId);
+      if (!turn || turn.pending !== null || turn.snapshot.status !== "ready") return;
+      void autoExecute(turn.snapshot, generation.current);
+    },
+    [getTurn, autoExecute],
+  );
 
   const follow = useCallback(
     (queryId: string) => {
@@ -415,6 +431,7 @@ export function useConversation({ onConversationCreated }: UseConversationOption
     load,
     reset,
     runAction,
+    retryExecute,
     updateTurn,
     follow,
   };

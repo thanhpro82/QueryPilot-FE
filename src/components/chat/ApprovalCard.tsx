@@ -35,7 +35,8 @@ function Busy({ label }: { label: string }) {
  * Thẻ duyệt HITL (US-11 → US-14, user_journey §5.1): SQL, dung lượng ước tính (MiB + byte), phiên bản,
  * gợi ý giảm dung lượng, 3 nút Xác nhận chạy · Sửa SQL · Hủy.
  * - Mọi nút khóa khi đang gửi (chống bấm 2 lần — US-12 AC3) và khi chờ preview mới (US-13 AC4).
- * - TODO(KT-13): không ghi cứng ngưỡng/trần (50/200 MiB chỉ là mặc định, Admin đổi được); snapshot chưa có số này.
+ * - KT-13 ✅ (PR #7): P0 giữ gợi ý tĩnh; không ghi cứng ngưỡng/trần (50/200 MiB chỉ là mặc định, Admin đổi được);
+ *   snapshot chưa có số này.
  */
 export function ApprovalCard({
   snapshot,

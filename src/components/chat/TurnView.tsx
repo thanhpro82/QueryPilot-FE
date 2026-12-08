@@ -1,6 +1,7 @@
 "use client";
 
 import { Alert } from "@/components/ui/Alert";
+import { Button } from "@/components/ui/Button";
 import { useQueryTurn } from "@/hooks/useQueryTurn";
 import type { ConversationController, TurnState } from "@/hooks/useConversation";
 import { cancelledMessage, PROGRESS_TEXT, readyText } from "@/lib/turn-ui";
@@ -35,14 +36,22 @@ export function TurnView({ conversation, turn, isLast }: TurnViewProps) {
     case "executing":
       body = <StatusBubble text={PROGRESS_TEXT[snapshot.status]} />;
       break;
-    case "ready":
+    case "ready": {
       // US-10 AC1: tự chạy, không có nút; Xem SQL thu gọn (US-10 AC2).
+      // Review #7: tự chạy lỗi → dừng spinner, hiện "Thử lại" (ô Gửi đang khóa ở ready nên cần lối ra).
+      const executeFailed = turn.notice !== null && turn.pending === null;
       body = (
-        <StatusBubble text={readyText(snapshot.estimated_bytes)}>
+        <StatusBubble text={readyText(snapshot.estimated_bytes)} spinning={!executeFailed}>
           <SqlPreview sql={snapshot.sql} estimatedBytes={snapshot.estimated_bytes} version={snapshot.version} />
+          {executeFailed && actions.interactive && (
+            <Button size="sm" variant="secondary" className="w-fit" onClick={actions.retryExecute}>
+              Thử lại
+            </Button>
+          )}
         </StatusBubble>
       );
       break;
+    }
     case "clarification":
       body = (
         <ClarificationCard

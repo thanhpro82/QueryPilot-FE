@@ -23,7 +23,8 @@ type ListState =
 
 /**
  * Thanh lịch sử (US-28 AC1): GET /conversations — chỉ hội thoại của người dùng hiện tại (BE kiểm tra).
- * TODO(KT-14): api_spec chưa nêu thứ tự và không có thời điểm → giữ nguyên thứ tự BE trả, không hiện thời gian.
+ * KT-14 ✅ (PR #7): BE trả mới nhất trước → FE giữ nguyên thứ tự, không tự sắp xếp; chưa có thời điểm nên
+ * không hiện thời gian.
  */
 export function ConversationSidebar({ activeId, refreshKey, onSelect, onNew }: ConversationSidebarProps) {
   const [list, setList] = useState<ListState>({ status: "loading", items: [] });

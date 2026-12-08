@@ -7,7 +7,8 @@
  * - revise: POST /query/{id}/revise; khóa Xác nhận đến khi có preview mới (US-13 AC4); kết nối lại SSE.
  * - cancel: POST /query/{id}/cancel; đánh dấu cancelledByMe (KT-05).
  * - feedback: POST /feedback; chỉ tô màu sau 204 (KT-09), đổi 👍↔👎 được (US-24 AC2).
- * Lượt `ready` tự execute trong useConversation (không qua hook này).
+ * Lượt `ready` tự execute trong useConversation (không qua hook này); tự chạy lỗi → nút "Thử lại" gọi
+ * retryExecute (review #7, cùng khóa query_id:version nên không gửi trùng).
  */
 
 import { useCallback } from "react";
@@ -16,7 +17,7 @@ import type { FeedbackRating } from "@/types/api";
 import type { ConversationController, TurnState } from "./useConversation";
 
 export function useQueryTurn(conversation: ConversationController, turn: TurnState, isLast: boolean) {
-  const { runAction, updateTurn, follow, ask } = conversation;
+  const { runAction, retryExecute: retryExecuteTurn, updateTurn, follow, ask } = conversation;
   const { queryId, snapshot } = turn;
   const busy = turn.pending !== null;
 
@@ -65,6 +66,9 @@ export function useQueryTurn(conversation: ConversationController, turn: TurnSta
     [ask, isLast],
   );
 
+  /** Lượt ready tự chạy bị lỗi: gửi lại execute {approved:false} đúng version hiện tại. */
+  const retryExecute = useCallback(() => retryExecuteTurn(queryId), [retryExecuteTurn, queryId]);
+
   return {
     busy,
     /** Chỉ lượt cuối mới thao tác được chip / Hỏi lại / thẻ duyệt (quyết định B3 số 2). */
@@ -75,5 +79,6 @@ export function useQueryTurn(conversation: ConversationController, turn: TurnSta
     cancel,
     sendFeedback,
     askFollowUp,
+    retryExecute,
   };
 }

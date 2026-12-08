@@ -113,7 +113,7 @@ export function readyText(estimatedBytes: number): string {
 
 /**
  * Thẻ duyệt (US-11 AC2, user_journey §5.1).
- * TODO(KT-13): snapshot `awaiting_approval` chưa có ngưỡng duyệt / trần áp dụng cho lượt và chưa có gợi ý
+ * KT-13 ✅ (PR #7, P0 giữ gợi ý tĩnh): snapshot `awaiting_approval` chưa có ngưỡng duyệt / trần áp dụng cho lượt và chưa có gợi ý
  * giảm dung lượng từ BE; Analyst không đọc được /admin/settings (403). FE KHÔNG ghi số ngưỡng/trần
  * (50/200 MiB chỉ là mặc định, Admin đổi được) và dùng gợi ý tĩnh dưới đây.
  */
