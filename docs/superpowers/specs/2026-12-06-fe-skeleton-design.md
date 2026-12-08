@@ -5,6 +5,7 @@
 - **Căn cứ (chỉ các nguồn này):** `QueryPilot-BE/docs/` trên `develop` (commit `402102a`): `api_spec.md`, `safety_and_hitl.md`, `user_journey.md` v1.2, `user_stories.md` (E1–E8), `business_glossary.md` (QC-09); các quyết định đã chốt ngày 06/12 (Q-01, Q-05, G-01 → G-04, O-01, O-03, body `execute`/`feedback`).
 - **Cập nhật 06/12 (tối):** sửa theo bảng phản hồi KT-01 → KT-10 của Vũ trong PR #4 (xem §10).
 - **Cập nhật 07/12 (tối, review PR #5):** §4 quyết định 5 (3 nhánh `/auth/me`) và 6 (chế độ trộn đọc `app_metadata.role`); §10 KT-11 đã chốt.
+- **Cập nhật 08/12 (B4, Hân chốt):** §2 thêm `lib/admin-ui.ts`, `hooks/useSchemaRecord.ts`, component Admin (bỏ `AdminPlaceholder`); §7 viết lại theo quyết định B4 (D1–D8, cột lỗi hiện nhãn + mã gốc, cách đếm "Cần duyệt"); §10 thêm KT-15 → KT-19 và mục "Cần sửa BA".
 - **Cập nhật 07/12 (B3, Hân chốt):** §2 màn hỏi đáp đặt ở `chat/layout.tsx`, thêm `ChatScreen`, `SqlPreview`; §6 thêm quyết định B3 (khóa Gửi, chỉ lượt cuối thao tác, lượt mở lại từ lịch sử, đọc lại snapshot khi chờ duyệt, câu hỏi mẫu); §10 thêm KT-13, KT-14.
 - **Cập nhật 07/12 (B2):** §4 ghi quyết định đăng nhập/phân quyền (gồm quyết định 403 thay KT-12); §9 đổi thành bảng 14 kịch bản theo yêu cầu PM (PR #4); §10 thêm KT-11.
 - **Tiêu chí nghiệm thu issue:** `npm run lint` + `npm run build` xanh; mọi trạng thái giao diện chạy được bằng mock; đổi sang API thật chỉ bằng `NEXT_PUBLIC_API_MODE=real`.
@@ -36,6 +37,7 @@ src/
   lib/format.ts                # tiền, tỷ lệ, MiB/byte, thời gian
   lib/columns.ts               # nhãn + đơn vị KPI theo business_glossary, ghi chú 1.000 dòng (tạm, KT-07)
   lib/text.ts                  # normalizeText (bỏ dấu, chữ thường)
+  lib/admin-ui.ts              # B4: nhãn status/lỗi/vai trò, describeAdminError, lọc + thẻ số liệu Nhật ký, patch Schema, kiểm tra Cấu hình
   lib/turn-ui.ts               # câu chữ/quy tắc tạm của một lượt: chip kỳ (KT-01), gợi ý khi bị chặn (KT-02), cancelled (KT-05), nhãn thời gian (KT-08)
   lib/api/types.ts             # interface ApiClient
   lib/api/http.ts              # fetch + Bearer + parse ErrorBody + xử lý 401/429
@@ -44,13 +46,14 @@ src/
   lib/api/mock/{index,scenarios,admin-data,control}.ts
   lib/api/index.ts             # chọn mock/real theo config
   lib/auth/{supabase,mock-auth,auth-store,auth-context,draft,redirect}.ts(x)
-  hooks/{useQueryTurn,useConversation}.ts
+  hooks/{useQueryTurn,useConversation,useSchemaRecord}.ts
   components/ui/               # Button, Card, Badge, Spinner, Alert (Tailwind)
   components/chat/             # ChatScreen, ChatInput, TurnView, StatusBubble, SqlPreview, ClarificationCard, ApprovalCard,
                                # BlockedCard, FailedCard, ResultView, ResultChart, ResultTable, InfoBar,
                                # FeedbackButtons, ConversationSidebar
   components/auth/             # AppNav, AppSkeleton, ForbiddenScreen, NoRoleScreen
-  components/admin/            # LogTable, LogSummaryCards, SchemaTable, SettingsForm (B2: AdminPlaceholder tạm)
+  components/admin/            # AdminPage (khung chung), AdminLogsScreen, LogSummaryCards, LogFilters, LogTable, LogDetailDialog,
+                               # AdminSchemaScreen, SchemaTableGroup, SchemaRow, Switch, SettingsForm
 .github/workflows/ci.yml       # file mới; không sửa pr-governance.yml
 .env.example
 ```
@@ -141,10 +144,31 @@ Lỗi HTTP khi thao tác: 409 `STALE_PLAN` → tải lại snapshot, báo "Đã 
 7. **Câu hỏi mẫu** ở màn trống (bấm chỉ điền vào ô nhập): mock hiện đủ 14 câu của §9 kèm mã; real hiện 4 câu "an toàn" từ `business_glossary` §7 (doanh thu theo danh mục, GMV tháng, sắp hết hàng ở kho Chicago, tỷ lệ hoàn trả đồ nữ).
 8. Ở mock, thẻ duyệt có nút "Điền SQL mẫu đã lọc (mock)" để chạy được kịch bản B-REV từ `/chat`.
 
-## 7. Trang Admin (US-18 → US-23)
-- **Nhật ký:** bảng cột theo US-18 AC1, mới nhất trước; "Tải thêm" gửi nguyên `next_cursor`, ẩn khi `null`; 4 thẻ (tổng `processed_bytes`, số `awaiting`/có `approved_by`, số `blocked`, số `failed`) ghi rõ "tính trên dữ liệu đã tải" (G-03/G-04).
-- **Schema:** sửa `business_name_vi`, `description_vi`, `sample_values`, `is_allowed`; PATCH chỉ gửi `id` + trường đổi; 403 → Alert tại chỗ hiện `error.message` do BE trả (§4 quyết định 4); hiện `updated_by`/`updated_at`.
-- **Cấu hình:** nhập MiB, đổi sang byte (×1.048.576) trước khi gửi; chặn khi `hitl > max` trước khi gửi; 422 hiện message; `low_stock_threshold` mặc định **3** (O-03).
+## 7. Trang Admin (US-18 → US-23) — B4
+Căn cứ: `api_spec` mục "Audit và lỗi", "Duyệt, sửa SQL và phân trang", "Quản trị schema và ngưỡng P0 (G-01)"; `user_journey` §7 (Luồng 5), §8 (G-03, G-04, Q-04); QC-09. Không làm quản lý ví dụ mẫu (US-25, P1, chưa có endpoint).
+
+**Chung:** `AdminPage` tải dữ liệu lần đầu (Spinner); 403 `ACCESS_DENIED` từ API → `ForbiddenScreen` với `error.message` (§4 quyết định 4); lỗi khác → Alert tiếng Việt + "Thử lại". Guard vai trò giữ ở `(app)/admin/layout.tsx`. Bố cục `max-w-7xl` trong khung `(app)` như `/chat`; mọi bảng trong khung `relative overflow-x-auto` (màn hẹp cuộn ngang, trang không tràn). Lỗi thao tác qua `describeAdminError` (`lib/admin-ui.ts`): 403/404/422 → `error.message` của BE; 429 → số giây; mất mạng/5xx → câu cố định (không dùng `describeActionError` của B3 vì 404 ở đó là "hội thoại").
+
+### 7.1 Nhật ký `/admin/logs` (US-18, US-19, US-20)
+- **Bảng** giữ thứ tự BE trả (mới nhất trước), cột: Thời điểm · Người hỏi · Vai trò · Câu hỏi · SQL · Phiên bản · Ước tính · Thực tế · Trạng thái · Người duyệt · Lỗi · Xem. `created_at` hiện giờ địa phương, rê chuột thấy UTC; byte → MiB, rê chuột thấy số byte; `null` → "—"; trạng thái là nhãn tiếng Việt (`STATUS_LABEL_VI`, `cancelled` = "Đã hủy / hết hạn" theo KT-05). Người hỏi/người duyệt hiện mã người dùng (KT-15).
+- **Cột Lỗi (Hân chốt 08/12):** nhãn tiếng Việt + mã gốc dạng nhỏ, ví dụ "Vượt trần chi phí · COST_LIMIT"; hộp chi tiết hiện đủ. Lý do: Nhật ký là công cụ kiểm toán của Admin và US-18 AC1 yêu cầu "mã lỗi"; NFR-04 áp cho người dùng nghiệp vụ ở màn hỏi đáp. Mã lạ → "Lỗi khác · <mã>".
+- **"Tải thêm"** gửi nguyên `next_cursor`, ẩn khi `null` và hiện "Đã tải hết nhật ký"; lỗi khi tải thêm giữ dữ liệu đã tải, "Thử lại" gọi lại đúng cursor đó.
+- **Lọc trên dữ liệu đã tải (G-03):** trạng thái (10 giá trị), vai trò, từ khóa (không phân biệt dấu/hoa thường) trên `question`, `sql`, `user_id`, `approved_by`, `query_id`, `conversation_id`, `job_id`; hiện "Đang hiển thị X / N dòng đã tải".
+- **4 thẻ số liệu (G-04)** tính trên **mọi dòng đã tải, không theo bộ lọc**: Dung lượng quét thực tế (tổng `processed_bytes`, bỏ `null`); **Cần duyệt = số dòng `status = awaiting_approval` HOẶC `approved_by ≠ null`** (api_spec: "lượt chạy thẳng có approved_by=null"), dòng phụ tách "Chờ duyệt" / "Đã được duyệt"; Bị chặn (`blocked`); Lỗi hệ thống (`failed`). Dưới thẻ ghi "Tính trên N dòng đã tải, chưa phải toàn bộ nhật ký" và cách đếm "Cần duyệt" (phần chưa đếm được: KT-16).
+- **Hộp chi tiết** (nút Xem): đủ 14 trường, SQL đầy đủ; đóng bằng nút Đóng / Esc / bấm nền.
+
+### 7.2 Schema `/admin/schema` (US-21, US-22)
+- Nhóm theo `table_name` (giữ thứ tự BE trả); mỗi bảng một khối, đầu khối là bản ghi `column_name = null` (tên + mô tả bảng, công tắc "Cho phép Agent dùng bảng"). Bảng đang tắt → "Bảng đang tắt: Agent không dùng được mọi cột của bảng này." và các dòng cột mờ đi (api_spec). Ô tìm bảng/cột; Thu gọn/Mở từng khối hoặc tất cả.
+- Mỗi dòng cột: Cột · Tên nghiệp vụ · Mô tả · Giá trị mẫu (chip) · Cho phép Agent (công tắc) · Cập nhật (`updated_by` + `updated_at`, rê chuột thấy UTC; chưa sửa → "Chưa sửa") · Sửa.
+- **Sửa chữ:** "Sửa" → ô Tên nghiệp vụ, Mô tả, Giá trị mẫu (**mỗi dòng một giá trị**, bỏ khoảng trắng đầu/cuối và dòng trống; cấp bảng không sửa giá trị mẫu). "Lưu" khóa khi chưa đổi gì hoặc đang lưu. PATCH chỉ `id` + trường đã đổi (`buildSchemaPatch`). Lỗi → giữ chế độ sửa và nội dung đang gõ, hiện message.
+- **Công tắc `is_allowed` lưu ngay** khi bấm: PATCH `{id, is_allowed}`; khóa công tắc và nút của dòng khi đang lưu. 200 → thay bản ghi bằng response, hiện "Đã lưu" (tự ẩn sau 4 giây) và `updated_by`/`updated_at` mới. 403 (bật cột PII/giá vốn) / 404 / 422 / lỗi khác → công tắc về trạng thái cũ + Alert tại dòng với message.
+- Nhãn gợi ý "Nhạy cảm (QC-09)" cho 8 cột QC-09 và "Giá vốn (Q-01)" cho `inventory_items.cost`, `products.cost` — **chỉ là gợi ý, không khóa công tắc**; máy chủ quyết định bằng 403 (KT-18).
+
+### 7.3 Cấu hình `/admin/settings` (US-23)
+- 3 ô: Ngưỡng cần duyệt (MiB), Trần dung lượng quét (MiB), Ngưỡng sắp hết hàng (sản phẩm). Dòng phụ: số byte của giá trị đang gõ, ý nghĩa, và "Đang lưu: 50,00 MiB (52.428.800 byte)".
+- Ô MiB nhận số thập phân (dấu `,` hoặc `.`); byte gửi đi = làm tròn MiB × 1.048.576, phải là số nguyên dương. Ô tồn kho phải là số nguyên dương. "Đã đổi" = chuỗi đang gõ khác chuỗi điền sẵn (tránh gửi nhầm do làm tròn khi BE lưu số byte lẻ).
+- Kiểm tra ở FE khi bấm Lưu (`validateSettings`): trống, không phải số dương, ngưỡng duyệt > trần **trên cấu hình sau khi ghép** (giống BE) → lỗi tiếng Việt, **không gửi**. PATCH chỉ trường đã đổi; 200 → form lấy giá trị BE trả + "Đã lưu. Cấu hình mới áp dụng cho lượt hỏi kế tiếp."; 422/403/khác → Alert với message, giữ nội dung đang gõ. "Lưu thay đổi" và "Hoàn tác" khóa khi không có trường nào đổi.
+- `low_stock_threshold` mặc định **3** (O-03); `TODO(KT-06)`: `api_spec` còn ghi 10, Vũ đồng bộ.
 
 ## 8. Định dạng (`lib/format.ts`)
 Mọi hàm định dạng nhận `number | string` (theo `api_spec`: row là object theo tên cột; Decimal và số nguyên ngoài miền an toàn của JavaScript trả dạng **chuỗi**). Chuỗi được chuyển số chỉ để hiển thị/vẽ; chuỗi không phải số hoặc `null` hiển thị nguyên văn/"—", không làm vỡ giao diện.
@@ -198,10 +222,18 @@ Cột "Phản hồi Vũ 06/12 (PR #4)" tóm tắt bảng phản hồi của Vũ 
 | KT-11 | `api_spec` (`GET /auth/me` chỉ mô tả 200) + `safety_and_hitl` §2 (role lấy từ metadata do server quản lý) | 401 → đăng xuất, về `/login` "Phiên đăng nhập đã hết hạn"; 403 hoặc 200 với role sai → `NoRoleScreen` + Đăng xuất; mạng/5xx (gồm 503) và 404/422/429 → `ConnectionErrorScreen` có "Thử lại" + Đăng xuất (§4 quyết định 5) | BE chốt (PR #5): role thiếu/sai → 403 `ACCESS_DENIED`; token thiếu/hỏng → 401 `UNAUTHENTICATED`; Supabase Auth chưa sẵn sàng → có thể 503. `SERVICE_UNAVAILABLE` chưa có trong `api_spec`, FE xử lý theo HTTP status | ✅ đã chốt theo phản hồi Vũ (PR #5) |
 | KT-13 | US-11 AC2 + `user_journey` §5.1 (thẻ duyệt nêu ngưỡng duyệt, trần và gợi ý giảm dung lượng) vs `api_spec` (`awaiting_approval` chỉ có `sql, version, estimated_bytes, requires_approval`); Analyst không đọc được `/admin/settings` (403) | Thẻ duyệt hiện MiB + byte + phiên bản; **không** ghi số ngưỡng/trần; câu "Dung lượng ước tính đạt mức cần bạn xác nhận trước khi chạy."; gợi ý tĩnh "thu hẹp khoảng thời gian (ví dụ 1 quý)" (`APPROVAL_HINT`, `TODO(KT-13)`); không thêm field vào types | — (mới, 07/12) | ⏳ Vũ: có bổ sung ngưỡng duyệt + trần áp dụng cho lượt vào preview snapshot không; tên trường do Vũ đặt (có thể đi cùng đề xuất KT-03) |
 | KT-14 | US-28 AC1 vs `api_spec` `GET /conversations` (chỉ `id`, `title`; không nêu thứ tự, không có thời điểm) | Giữ nguyên thứ tự BE trả; không hiện thời gian (`TODO(KT-14)` trong `ConversationSidebar`); mock trả mới cập nhật trước | — (mới, 07/12) | ⏳ Vũ: chốt thứ tự trả về (đề xuất mới cập nhật trước) |
+| KT-15 | US-18 AC1, `user_journey` §7 bước 2 ("người hỏi", "người duyệt"), US-22 AC2 (`updated_by`) vs `api_spec` (`user_id`, `approved_by`, `updated_by` chỉ là mã người dùng) | Hiện mã người dùng (rê chuột thấy đủ); không tự thêm trường email | — (mới, 08/12) | ⏳ Vũ: có trả thêm email người hỏi/người duyệt/người sửa không; tên trường do Vũ đặt |
+| KT-16 | US-20 AC1 ("số lượt cần duyệt") vs dòng log (không có cờ cần duyệt) | Thẻ "Cần duyệt" = `awaiting_approval` HOẶC `approved_by ≠ null` (Hân chốt 08/12, dựa câu "lượt chạy thẳng có approved_by=null" của `api_spec`); ghi cách đếm dưới thẻ | — (mới, 08/12) | ⏳ Vũ: lượt cần duyệt nhưng bị hủy/hết hạn trước khi duyệt không có dấu hiệu trong log → chưa đếm được; có bổ sung dấu hiệu không |
+| KT-17 | `api_spec` "Audit và lỗi": không nói mỗi dòng log là một lượt (`query_id`) hay một lần ghi (mỗi `version`/mỗi lần đổi trạng thái); `status` là trạng thái cuối hay tại lúc ghi | Đếm theo dòng; khóa React gồm `query_id`, `version`, `created_at`, vị trí | — (mới, 08/12) | ⏳ Vũ: một dòng/lượt hay nhiều dòng |
+| KT-18 | `api_spec` G-01 ("bật nguồn bị cấm trả 403") vs `AdminSchemaItem` không có cờ "khóa theo chính sách" | Nhãn gợi ý theo QC-09 + 2 cột `cost` (`sensitiveKind`, `TODO(KT-18)`); không khóa công tắc, 403 → trả công tắc về cũ | — (mới, 08/12) | ⏳ Vũ: có thêm cờ vào bản ghi schema không; tên trường do Vũ đặt |
+| KT-19 | `api_spec` G-01: chưa nêu giới hạn giá trị (`business_name_vi` rỗng được không, độ dài tối đa, số `sample_values` tối đa, giá trị tối đa của settings) | FE chỉ kiểm tra số nguyên dương và ngưỡng duyệt ≤ trần; còn lại dựa 422 và hiện `error.message` | — (mới, 08/12) | ⏳ Vũ: có giới hạn nào FE cần chặn trước không |
 
 Trong code đánh dấu `TODO(KT-xx)` tại đúng chỗ xử lý tạm.
+
+### Cần sửa BA (ghi nhận, B4 không đụng)
+- US-22 AC1 lấy ví dụ "cột `users.email` đang bật → tắt", nhưng theo QC-09 cột này luôn bị chặn (bật → 403 `ACCESS_DENIED`). Khi mở lại việc BA (nhánh mới từ `develop`), đổi ví dụ sang một cột không nhạy cảm (ví dụ `users.city`). Kịch bản thử B4 dùng `users.city` để tắt/bật và `users.email` để thử 403.
 
 > KT-12 (403 do guard route và 403 từ API) đã được Hân chốt thành quyết định FE ngày 07/12, xem §4 quyết định 4; không còn là khoảng trống chờ BE.
 
 ## 11. Ngoài phạm vi FE #1
-Nối API thật và Supabase thật (Sprint 2), middleware phía server, lọc log nâng cao (P1), duyệt ví dụ mẫu US-25 (P1), dbt metrics.
+Nối API thật và Supabase thật (Sprint 2), middleware phía server, lọc log phía server và endpoint thống kê (P1, G-03/G-04), quản lý ví dụ mẫu US-25 (P1, chưa có endpoint), dbt metrics.
