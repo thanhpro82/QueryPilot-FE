@@ -103,12 +103,10 @@ export function AppNav({ me }: { me: Me }) {
       {isAdmin && (
         <div
           role="group"
-          aria-labelledby="nav-admin-label"
+          // Không hiện chữ "Quản trị" (dễ bị nhầm là nút); trình đọc màn hình vẫn đọc tên nhóm qua aria-label.
+          aria-label="Quản trị"
           className="flex flex-col gap-1 md:flex-row md:items-center md:gap-1 md:border-l md:border-line md:pl-3"
         >
-          <span id="nav-admin-label" className="px-3 pt-2 text-xs font-semibold text-muted md:px-1 md:pt-0">
-            Quản trị
-          </span>
           {ADMIN_ITEMS.map((item) => (
             <NavLink key={item.href} item={item} active={isActive(item.href)} onClick={close} />
           ))}

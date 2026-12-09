@@ -5,7 +5,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Spinner } from "@/components/ui/Spinner";
-import { api } from "@/lib/api";
+import { api, isApiError } from "@/lib/api";
 import { describeActionError } from "@/lib/turn-ui";
 import type { ConversationSummary } from "@/types/api";
 
@@ -41,7 +41,12 @@ export function ConversationSidebar({ activeId, refreshKey, onSelect, onNew }: C
       })
       .catch((error: unknown) => {
         if (request === latest.current) {
-          setList((prev) => ({ status: "error", items: prev.items, message: describeActionError(error) }));
+          // GET /conversations trả 404 = BE chưa có API lịch sử (không phải "không tìm thấy hội thoại").
+          const message =
+            isApiError(error) && error.status === 404
+              ? "Máy chủ chưa hỗ trợ lưu lịch sử hội thoại."
+              : describeActionError(error);
+          setList((prev) => ({ status: "error", items: prev.items, message }));
         }
       });
   }, []);

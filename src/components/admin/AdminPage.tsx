@@ -42,6 +42,9 @@ export function AdminPage<T>({ title, description, load, children }: AdminPagePr
       .catch((error: unknown) => {
         if (!alive) return;
         if (isApiError(error) && error.status === 403) setState({ kind: "forbidden", message: error.message });
+        // 404 khi TẢI trang (GET danh sách) = BE chưa có API này, không phải "không tìm thấy bản ghi".
+        else if (isApiError(error) && error.status === 404)
+          setState({ kind: "error", message: "Máy chủ chưa hỗ trợ chức năng này. Vui lòng thử lại sau." });
         else setState({ kind: "error", message: describeAdminError(error) });
       });
     return () => {
