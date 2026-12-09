@@ -40,8 +40,8 @@ export function ClarificationCard({ question, interactive, onAnswer }: Clarifica
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm dark:border-blue-900 dark:bg-blue-950">
-      <p className="whitespace-pre-wrap text-zinc-900 dark:text-zinc-100">{question}</p>
+    <div className="flex flex-col gap-4 rounded-lg border border-line border-l-4 border-l-warning bg-surface p-5 text-sm text-ink">
+      <p className="max-w-[70ch] whitespace-pre-wrap break-words">{question}</p>
       {interactive ? (
         <>
           {showChips && (
@@ -63,7 +63,7 @@ export function ClarificationCard({ question, interactive, onAnswer }: Clarifica
               onChange={(e) => setAnswer(e.target.value)}
               disabled={disabled}
               placeholder="Nhập câu trả lời của bạn…"
-              className="h-10 flex-1 rounded-md border border-zinc-300 bg-white px-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200 disabled:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900"
+              className="flex-1 min-h-11 rounded-md border border-line-strong bg-surface px-3 text-sm text-ink placeholder:text-muted disabled:bg-surface-2 disabled:text-muted"
             />
             <Button type="submit" disabled={disabled || answer.trim() === ""}>
               {submitting ? (
@@ -77,7 +77,7 @@ export function ClarificationCard({ question, interactive, onAnswer }: Clarifica
           </form>
         </>
       ) : (
-        <p className="text-xs text-zinc-500 dark:text-zinc-400">Câu hỏi làm rõ đã được trả lời ở lượt sau hoặc đang xử lý.</p>
+        <p className="text-xs text-muted">Câu hỏi làm rõ đã được trả lời ở lượt sau hoặc đang xử lý.</p>
       )}
     </div>
   );

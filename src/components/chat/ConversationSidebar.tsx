@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { Spinner } from "@/components/ui/Spinner";
 import { api } from "@/lib/api";
 import { describeActionError } from "@/lib/turn-ui";
@@ -55,11 +56,11 @@ export function ConversationSidebar({ activeId, refreshKey, onSelect, onNew }: C
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 p-3">
+    <div className="flex min-h-0 flex-1 flex-col gap-4 p-4">
       <Button onClick={onNew} className="w-full">
         + Hội thoại mới
       </Button>
-      <h2 className="px-1 text-xs font-semibold uppercase text-zinc-500">Lịch sử</h2>
+      <h2 className="px-1 text-xs font-semibold text-muted">Lịch sử hội thoại</h2>
       {list.status === "error" && (
         <div className="flex flex-col gap-2">
           <Alert tone="warning">{list.message}</Alert>
@@ -69,12 +70,17 @@ export function ConversationSidebar({ activeId, refreshKey, onSelect, onNew }: C
         </div>
       )}
       {list.status === "loading" && list.items.length === 0 && (
-        <p className="flex items-center gap-2 px-1 text-sm text-zinc-500">
-          <Spinner label="Đang tải lịch sử" /> Đang tải…
-        </p>
+        <div className="flex flex-col gap-2" aria-busy="true">
+          <p className="flex items-center gap-2 px-1 text-sm text-muted">
+            <Spinner label="Đang tải lịch sử" /> Đang tải…
+          </p>
+          <Skeleton className="h-10" />
+          <Skeleton className="h-10" />
+          <Skeleton className="h-10" />
+        </div>
       )}
       {list.status === "loaded" && list.items.length === 0 && (
-        <p className="px-1 text-sm text-zinc-500">Chưa có hội thoại nào.</p>
+        <p className="px-1 text-sm text-muted">Chưa có hội thoại nào. Câu hỏi đầu tiên của bạn sẽ xuất hiện ở đây.</p>
       )}
       <nav aria-label="Lịch sử hội thoại" className="min-h-0 flex-1 overflow-y-auto">
         <ul className="flex flex-col gap-1">
@@ -87,10 +93,10 @@ export function ConversationSidebar({ activeId, refreshKey, onSelect, onNew }: C
                   onClick={() => onSelect(item.id)}
                   aria-current={active ? "page" : undefined}
                   title={item.title}
-                  className={`w-full truncate rounded-md px-3 py-2 text-left text-sm ${
+                  className={`min-h-10 w-full truncate rounded-md border-l-[3px] px-3 py-2 text-left text-sm transition-colors duration-150 ${
                     active
-                      ? "bg-blue-50 font-medium text-blue-700 dark:bg-blue-950 dark:text-blue-200"
-                      : "text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                      ? "border-accent bg-accent-soft font-semibold text-accent-text"
+                      : "border-transparent text-ink hover:bg-surface-2"
                   }`}
                 >
                   {item.title || "Hội thoại không có tiêu đề"}

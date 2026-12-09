@@ -1,33 +1,24 @@
 import type { ReactNode } from "react";
-import { formatBytes, formatDuration } from "@/lib/format";
-import { TURN_DURATION_LABEL } from "@/lib/turn-ui";
-import { SqlPreview } from "./SqlPreview";
+import { formatBytes } from "@/lib/format";
 
 interface InfoBarProps {
-  sql: string;
   version: number;
   estimatedBytes: number;
-  /** null: lượt mở lại từ lịch sử → không hiện thời gian (TODO(KT-08)). */
-  durationMs: number | null;
   feedback: ReactNode;
 }
 
-/** Thanh thông tin (US-10 AC2, AC3): dung lượng quét ước tính, "Tổng thời gian của lượt hỏi", Xem SQL, 👍/👎. */
-export function InfoBar({ sql, version, estimatedBytes, durationMs, feedback }: InfoBarProps) {
+/**
+ * Dòng meta cuối câu trả lời (US-10 AC2, AC3): dung lượng quét ước tính (chỉ hiện 1 lần trong câu trả lời),
+ * phiên bản SQL, 👍/👎. "Tổng thời gian của lượt hỏi" nằm ở đầu câu trả lời cạnh badge trạng thái.
+ */
+export function InfoBar({ version, estimatedBytes, feedback }: InfoBarProps) {
   return (
-    <div className="flex flex-col gap-2 border-t border-zinc-200 pt-2 dark:border-zinc-800">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-600 dark:text-zinc-400">
-          <li>Ước tính quét: {formatBytes(estimatedBytes)}</li>
-          {durationMs !== null && (
-            <li>
-              {TURN_DURATION_LABEL}: {formatDuration(durationMs)}
-            </li>
-          )}
-        </ul>
-        {feedback}
-      </div>
-      <SqlPreview sql={sql} estimatedBytes={estimatedBytes} version={version} />
+    <div className="flex flex-wrap items-start justify-between gap-3 border-t border-line pt-3">
+      <ul className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted">
+        <li>Ước tính quét: {formatBytes(estimatedBytes)}</li>
+        <li>Phiên bản SQL: {version}</li>
+      </ul>
+      {feedback}
     </div>
   );
 }

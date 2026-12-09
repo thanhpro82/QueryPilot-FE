@@ -9,11 +9,12 @@ type Size = "sm" | "md";
  * - secondary: viền rõ, nền bề mặt — hành động phụ.
  * - danger: viền + chữ đỏ, chỉ tô đỏ khi rê/nhấn → khác hẳn nút chính cả về hình lẫn màu (Hủy ≠ Duyệt).
  * - ghost: không viền, cho thao tác nhẹ trong thanh công cụ.
- * Disabled: nền xám nhạt, viền đứt, chữ phụ — vẫn đọc được, không trông như nút hỏng.
+ * Disabled: nút chính giữ sắc màu nhấn (nền nhấn nhạt, chữ nhấn đậm); nút phụ/nguy hiểm viền đứt, chữ phụ.
+ * Vẫn đọc được, không trông như nút hỏng.
  */
 const VARIANTS: Record<Variant, string> = {
   primary:
-    "bg-accent text-on-accent hover:bg-accent-hover disabled:border disabled:border-dashed disabled:border-line-strong disabled:bg-surface-2 disabled:text-muted",
+    "bg-accent text-on-accent hover:bg-accent-hover disabled:bg-accent-soft disabled:text-accent-text",
   secondary:
     "border border-line-strong bg-surface text-ink hover:bg-surface-2 disabled:border-dashed disabled:bg-surface-2 disabled:text-muted",
   danger:

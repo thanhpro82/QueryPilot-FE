@@ -1,15 +1,17 @@
 "use client";
 
+import { useId } from "react";
 import { EMPTY_RESULT_TEXT } from "@/lib/turn-ui";
 import type { CompletedSnapshot, FeedbackRating } from "@/types/api";
+import { AnswerSection } from "./AnswerSection";
 import { FeedbackButtons } from "./FeedbackButtons";
 import { InfoBar } from "./InfoBar";
 import { ResultChart, shouldDrawChart } from "./ResultChart";
 import { ResultTable } from "./ResultTable";
+import { SqlPreview } from "./SqlPreview";
 
 interface ResultViewProps {
   snapshot: CompletedSnapshot;
-  durationMs: number | null;
   rating: FeedbackRating | null;
   feedbackPending: boolean;
   feedbackError: string | null;
@@ -17,30 +19,44 @@ interface ResultViewProps {
 }
 
 /**
- * Kết quả `completed` (user_journey §3, US-07 → US-10): Diễn giải → Biểu đồ → Bảng → Thanh thông tin.
+ * Kết quả `completed` (user_journey §3, US-07 → US-10): Nhận định → Biểu đồ → Bảng dữ liệu → Câu lệnh SQL → dòng meta.
  * Không vẽ biểu đồ khi chart_spec null, 1 dòng hoặc rỗng (US-08 AC3). Rỗng → "Không có dữ liệu cho kỳ đã chọn".
+ * Badge trạng thái + thời gian nằm ở đầu câu trả lời (TurnView).
  */
-export function ResultView({ snapshot, durationMs, rating, feedbackPending, feedbackError, onFeedback }: ResultViewProps) {
+export function ResultView({ snapshot, rating, feedbackPending, feedbackError, onFeedback }: ResultViewProps) {
   const { result } = snapshot;
   const empty = result.rows.length === 0;
+  const uid = useId();
+  const rowCount = result.rows.length.toLocaleString("vi-VN");
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950">
-      {result.insight && <p className="whitespace-pre-wrap text-sm leading-relaxed">{result.insight}</p>}
-      {empty ? (
-        <p className="rounded-md bg-zinc-50 px-3 py-4 text-center text-sm text-zinc-600 dark:bg-zinc-900 dark:text-zinc-400">
-          {EMPTY_RESULT_TEXT}
-        </p>
-      ) : (
-        <>
-          {shouldDrawChart(result) && <ResultChart result={result} />}
-          <ResultTable result={result} />
-        </>
+    <div className="flex flex-col gap-6">
+      {result.insight && (
+        <AnswerSection id={`${uid}-insight`} title="Nhận định">
+          <p className="max-w-[70ch] whitespace-pre-wrap border-l-4 border-accent pl-4 text-xl font-medium text-ink">
+            {result.insight}
+          </p>
+        </AnswerSection>
       )}
+      {!empty && shouldDrawChart(result) && (
+        <AnswerSection id={`${uid}-chart`} title="Biểu đồ">
+          <ResultChart result={result} />
+        </AnswerSection>
+      )}
+      <AnswerSection id={`${uid}-table`} title={`Bảng dữ liệu (${rowCount} dòng)`}>
+        {empty ? (
+          <p className="rounded-lg border border-dashed border-line-strong px-4 py-6 text-center text-sm text-muted">
+            {EMPTY_RESULT_TEXT}
+          </p>
+        ) : (
+          <ResultTable result={result} />
+        )}
+      </AnswerSection>
+      <AnswerSection id={`${uid}-sql`} title="Câu lệnh SQL">
+        <SqlPreview sql={snapshot.sql} />
+      </AnswerSection>
       <InfoBar
-        sql={snapshot.sql}
         version={snapshot.version}
         estimatedBytes={snapshot.estimated_bytes}
-        durationMs={durationMs}
         feedback={<FeedbackButtons rating={rating} pending={feedbackPending} error={feedbackError} onRate={onFeedback} />}
       />
     </div>

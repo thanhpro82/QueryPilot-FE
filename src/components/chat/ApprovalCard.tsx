@@ -62,10 +62,9 @@ export function ApprovalCard({
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-50">
+    <div className="flex flex-col gap-4 rounded-lg border border-line border-l-4 border-l-warning bg-warning-soft p-5 text-sm text-ink">
       <div className="flex flex-wrap items-center gap-2">
-        <span aria-hidden>⚠</span>
-        <p className="font-semibold">{APPROVAL_TITLE}</p>
+        <p className="text-base font-semibold">{APPROVAL_TITLE}</p>
         <Badge tone="warning">Phiên bản SQL: {snapshot.version}</Badge>
       </div>
 
@@ -73,12 +72,12 @@ export function ApprovalCard({
         <p>
           Ước tính quét: <span className="font-semibold">{formatBytes(snapshot.estimated_bytes)}</span>
         </p>
-        <p className="text-amber-900 dark:text-amber-100">{APPROVAL_REASON}</p>
+        <p className="text-muted">{APPROVAL_REASON}</p>
       </div>
 
       {editing ? (
         <div className="flex flex-col gap-2">
-          <label htmlFor={`sql-${snapshot.query_id}`} className="text-xs font-medium">
+          <label htmlFor={`sql-${snapshot.query_id}`} className="text-sm font-medium">
             Sửa câu SQL (hệ thống sẽ kiểm tra lại và ước tính lại dung lượng)
           </label>
           <textarea
@@ -88,7 +87,7 @@ export function ApprovalCard({
             onChange={(e) => setDraftSql(e.target.value)}
             disabled={busy}
             spellCheck={false}
-            className="rounded-md border border-amber-300 bg-white p-3 font-mono text-xs leading-relaxed text-zinc-900 outline-none focus:ring-2 focus:ring-amber-300 dark:border-amber-800 dark:bg-zinc-900 dark:text-zinc-100"
+            className="rounded-md border border-line-strong bg-surface p-4 font-mono text-[0.9375rem] leading-6 text-ink"
           />
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             <Button disabled={busy || draftSql.trim() === ""} onClick={() => void submitRevise()}>
@@ -105,12 +104,12 @@ export function ApprovalCard({
           </div>
         </div>
       ) : (
-        <pre className="max-h-64 overflow-auto rounded-md bg-zinc-900 p-3 font-mono text-xs leading-relaxed text-zinc-100">
+        <pre className="whitespace-pre-wrap break-words rounded-md border border-line bg-surface p-4 font-mono text-[0.9375rem] leading-6 text-ink">
           <code>{snapshot.sql}</code>
         </pre>
       )}
 
-      <p>💡 {APPROVAL_HINT}</p>
+      <p className="text-muted">{APPROVAL_HINT}</p>
 
       {interactive && !editing && (
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
@@ -130,7 +129,7 @@ export function ApprovalCard({
         </div>
       )}
       {awaitingPreview && (
-        <p className="flex items-center gap-2 text-xs">
+        <p className="flex items-center gap-2 text-sm text-muted">
           <Spinner label="Đang chờ phiên bản SQL mới" /> Đang kiểm tra lại SQL đã sửa…
         </p>
       )}

@@ -81,17 +81,18 @@ export function ChatInput({ value, onChange, onSubmit, sending, lockedReason, re
         Câu hỏi
       </label>
       <div className="flex items-end gap-2">
+        {/* Tự giãn theo nội dung (field-sizing, tối đa ~6 dòng rồi cuộn trong ô), không có góc kéo. */}
         <textarea
           id="question"
-          rows={2}
+          rows={1}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={onKeyDown}
           placeholder="Hỏi số liệu bằng tiếng Việt, ví dụ: Doanh thu quý 3/2025 theo danh mục sản phẩm?"
           aria-describedby={hint ? "question-hint" : undefined}
-          className="min-h-[3rem] flex-1 resize-y rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200 dark:border-zinc-700 dark:bg-zinc-900"
+          className="max-h-[11.75rem] min-h-11 flex-1 resize-none overflow-y-auto rounded-md border border-line-strong bg-surface px-3 py-[0.5625rem] text-sm text-ink [field-sizing:content] placeholder:text-muted"
         />
-        <Button type="submit" disabled={disabled} title={empty ? "Hãy nhập câu hỏi" : (hint ?? undefined)}>
+        <Button type="submit" className="min-w-20 shrink-0" disabled={disabled} title={empty ? "Hãy nhập câu hỏi" : (hint ?? undefined)}>
           {sending ? (
             <>
               <Spinner label="Đang gửi" /> Đang gửi…
@@ -104,13 +105,17 @@ export function ChatInput({ value, onChange, onSubmit, sending, lockedReason, re
         </Button>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p id="question-hint" className="text-xs text-zinc-500 dark:text-zinc-400">
+        <p id="question-hint" className="text-xs text-muted">
           {hint ?? "Enter để gửi · Shift+Enter để xuống dòng"}
         </p>
         {isMockMode && (
-          <Button size="sm" variant="ghost" onClick={simulate401}>
+          <button
+            type="button"
+            onClick={simulate401}
+            className="min-h-6 rounded text-xs text-muted underline underline-offset-2 hover:text-ink"
+          >
             Giả lập 401 (thử US-01 AC3)
-          </Button>
+          </button>
         )}
       </div>
     </form>

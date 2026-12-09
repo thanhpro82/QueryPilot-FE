@@ -22,10 +22,10 @@ export function FailedCard({ interactive, onRetry }: { interactive: boolean; onR
   }
 
   return (
-    <div role="alert" className="flex flex-col gap-3 rounded-lg border border-zinc-300 bg-zinc-100 p-4 text-sm dark:border-zinc-700 dark:bg-zinc-900">
+    <div role="alert" className="flex flex-col gap-4 rounded-lg border border-line border-l-4 border-l-danger bg-surface p-5 text-sm text-ink">
       <div>
-        <p className="font-semibold text-zinc-900 dark:text-zinc-100">{FAILED_TITLE}</p>
-        <p className="text-zinc-600 dark:text-zinc-400">Bạn có thể gửi lại câu hỏi này.</p>
+        <p className="font-semibold">{FAILED_TITLE}</p>
+        <p className="text-muted">Bạn có thể gửi lại câu hỏi này.</p>
       </div>
       {interactive && (
         <Button variant="secondary" className="w-fit" disabled={retrying} onClick={() => void retry()}>

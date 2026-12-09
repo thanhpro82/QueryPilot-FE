@@ -2,9 +2,11 @@
 
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useQueryTurn } from "@/hooks/useQueryTurn";
 import type { ConversationController, TurnState } from "@/hooks/useConversation";
-import { cancelledMessage, PROGRESS_TEXT, readyText } from "@/lib/turn-ui";
+import { formatDuration } from "@/lib/format";
+import { cancelledMessage, PROGRESS_TEXT, readyText, TURN_DURATION_LABEL } from "@/lib/turn-ui";
 import { ApprovalCard } from "./ApprovalCard";
 import { BlockedCard } from "./BlockedCard";
 import { ClarificationCard } from "./ClarificationCard";
@@ -42,7 +44,7 @@ export function TurnView({ conversation, turn, isLast }: TurnViewProps) {
       const executeFailed = turn.notice !== null && turn.pending === null;
       body = (
         <StatusBubble text={readyText(snapshot.estimated_bytes)} spinning={!executeFailed}>
-          <SqlPreview sql={snapshot.sql} estimatedBytes={snapshot.estimated_bytes} version={snapshot.version} />
+          <SqlPreview sql={snapshot.sql} />
           {executeFailed && actions.interactive && (
             <Button size="sm" variant="secondary" className="w-fit" onClick={actions.retryExecute}>
               Thử lại
@@ -78,7 +80,6 @@ export function TurnView({ conversation, turn, isLast }: TurnViewProps) {
       body = (
         <ResultView
           snapshot={snapshot}
-          durationMs={turn.durationMs}
           rating={turn.rating}
           feedbackPending={turn.pending === "feedback"}
           feedbackError={turn.feedbackError}
@@ -102,14 +103,37 @@ export function TurnView({ conversation, turn, isLast }: TurnViewProps) {
     }
   }
 
+  // Trạng thái đang xử lý đã có spinner + chữ trong bong bóng → không thêm badge (tránh lặp).
+  const inProgress =
+    snapshot.status === "analyzing" ||
+    snapshot.status === "generating_sql" ||
+    snapshot.status === "executing" ||
+    snapshot.status === "ready";
+  const durationMs = snapshot.status === "completed" ? turn.durationMs : null;
+  const framed = snapshot.status === "completed";
+
   return (
-    <article className="flex flex-col gap-2" aria-label={`Lượt hỏi: ${snapshot.question}`}>
+    <article className="flex flex-col gap-3" aria-label={`Lượt hỏi: ${snapshot.question}`}>
       <div className="flex justify-end">
-        <p className="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-sm bg-blue-600 px-4 py-2 text-sm text-white">
+        <p className="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-accent px-4 py-2.5 text-sm text-on-accent">
           {snapshot.question}
         </p>
       </div>
-      <div className="min-w-0">{body}</div>
+      <div
+        className={`flex min-w-0 flex-col gap-3 ${framed ? "rounded-lg border border-line bg-surface p-5 xl:p-6" : ""}`}
+      >
+        {!inProgress && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <StatusBadge status={snapshot.status} />
+            {durationMs !== null && (
+              <span className="text-xs text-muted">
+                {TURN_DURATION_LABEL}: {formatDuration(durationMs)}
+              </span>
+            )}
+          </div>
+        )}
+        <div className="min-w-0">{body}</div>
+      </div>
       {turn.notice && <Alert tone="warning">{turn.notice}</Alert>}
     </article>
   );

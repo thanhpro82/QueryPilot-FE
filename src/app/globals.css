@@ -60,11 +60,11 @@
   --accent-link: #60a5fa;
   --focus: #60a5fa;
   --success: #86efac;
-  --success-soft: #052e16;
+  --success-soft: #0d2116;
   --warning: #fcd34d;
-  --warning-soft: #451a03;
+  --warning-soft: #2a1f0d;
   --danger: #fca5a5;
-  --danger-soft: #450a0a;
+  --danger-soft: #2b1215;
 }
 
 @theme inline {
