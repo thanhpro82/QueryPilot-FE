@@ -15,7 +15,8 @@ interface ClarificationCardProps {
 
 /**
  * Câu hỏi làm rõ (US-05, US-06). Ô nhập tự do luôn có; chip kỳ báo cáo chỉ hiện khi câu làm rõ hỏi về kỳ.
- * TODO(KT-01): api_spec chưa trả danh sách gợi ý → nhận biết bằng từ khóa (`isPeriodClarification`).
+ * KT-01 (BE #18 chốt 08/12): gợi ý 2–3 phương án nằm trong `question` → hiển thị nguyên văn, không tách nút;
+ * chip kỳ nhận biết bằng từ khóa (`isPeriodClarification`). FE không đếm số vòng hỏi lại.
  */
 export function ClarificationCard({ question, interactive, onAnswer }: ClarificationCardProps) {
   const [answer, setAnswer] = useState("");
@@ -40,7 +41,7 @@ export function ClarificationCard({ question, interactive, onAnswer }: Clarifica
 
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm dark:border-blue-900 dark:bg-blue-950">
-      <p className="text-zinc-900 dark:text-zinc-100">{question}</p>
+      <p className="whitespace-pre-wrap text-zinc-900 dark:text-zinc-100">{question}</p>
       {interactive ? (
         <>
           {showChips && (

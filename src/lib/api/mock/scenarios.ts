@@ -2,6 +2,8 @@
  * Kịch bản mock theo file 09 mục 4. SQL chỉ dùng `querypilot-data01.thelook_ecommerce_dw.<bảng>`
  * và tên cột có trong data_model.md; công thức chỉ số theo business_glossary.md.
  * Số liệu kết quả là số GIẢ để thử giao diện, không phải số thật của TheLook.
+ * BE #18 (08/12): câu làm rõ theo khuôn "phần đã hiểu → điểm còn thiếu → 2–3 phương án" (nằm trong
+ * `clarification_question`); `insight` nêu giả định (QC-10/D-08) hoặc là câu fallback của BE; `chart_spec` có thể null.
  */
 
 import { normalizeText } from "@/lib/text";
@@ -14,6 +16,8 @@ export type MockScenarioId =
   | "EMPTY"
   | "CLAR"
   | "CLAR-KY"
+  | "CLAR-2"
+  | "NO-CHART"
   | "B"
   | "B-REV"
   | "C"
@@ -105,7 +109,7 @@ function buildRevenueByCategory(): QueryResult {
     chart_spec: { type: "bar", x: "category", y: "net_revenue" },
     insight:
       `Quý 3/2025, "${top.category}" dẫn đầu doanh thu thuần với khoảng $${Math.round(top.revenue).toLocaleString("en-US")}. ` +
-      "Doanh thu thuần đã loại sản phẩm bị hủy và hoàn trả (M01). (Số liệu mock)",
+      "Giả định: doanh thu thuần tính bằng USD, đã loại sản phẩm bị hủy và hoàn trả (M01), kỳ quý 3/2025 (tháng 7–9). (Số liệu mock)",
   };
 }
 
@@ -119,7 +123,9 @@ function buildMonthlyRevenue(): QueryResult {
     columns: ["month", "net_revenue", "order_count"],
     rows,
     chart_spec: { type: "line", x: "month", y: "net_revenue" },
-    insight: "Doanh thu thuần năm 2025 tăng đều qua các tháng, cao nhất vào tháng 12. (Số liệu mock)",
+    insight:
+      "Doanh thu thuần năm 2025 tăng đều qua các tháng, cao nhất vào tháng 12. " +
+      "Giả định: doanh thu thuần tính bằng USD, đã loại sản phẩm bị hủy và hoàn trả (M01), nhóm theo tháng tạo đơn. (Số liệu mock)",
   };
 }
 
@@ -144,7 +150,9 @@ function buildFunnel(scale: number, period: string): QueryResult {
     columns: ["traffic_source", "sessions", "product_sessions", "cart_sessions", "purchase_sessions", "conversion_rate_pct"],
     rows,
     chart_spec: { type: "bar", x: "traffic_source", y: "conversion_rate_pct" },
-    insight: `Phễu chuyển đổi web ${period}: nguồn "Email" có tỷ lệ chuyển đổi phiên cao nhất (M27, M28). (Số liệu mock)`,
+    insight:
+      `Phễu chuyển đổi web ${period}: nguồn "Email" có tỷ lệ chuyển đổi phiên cao nhất. ` +
+      "Giả định: tỷ lệ chuyển đổi tính theo phiên có sự kiện mua trên tổng số phiên (M27, M28). (Số liệu mock)",
   };
 }
 
@@ -159,7 +167,8 @@ function buildRevenueByCountry(): QueryResult {
     rows,
     chart_spec: { type: "bar", x: "country", y: "net_revenue" },
     insight:
-      "Doanh thu thuần theo quốc gia của khách hàng, năm 2026, đã loại đơn hủy và hoàn trả. China dẫn đầu. (Số liệu mock)",
+      "Năm 2026, khách hàng ở China đóng góp doanh thu thuần cao nhất. " +
+      "Giả định: doanh thu thuần tính bằng USD, đã loại sản phẩm bị hủy và hoàn trả (M01), chia theo quốc gia của khách hàng. (Số liệu mock)",
   };
 }
 
@@ -240,6 +249,26 @@ WHERE oi.created_ym BETWEEN 202601 AND 202612
   AND oi.status NOT IN ('Cancelled', 'Returned')
 GROUP BY u.country
 ORDER BY net_revenue DESC`;
+
+/** NO-CHART: 2 cột chữ, không có cột số → BE trả chart_spec null (result_presentation.build_chart_spec). */
+const SQL_NO_CHART = `SELECT DISTINCT
+  p.department,
+  p.category
+FROM ${T("products")} AS p
+WHERE p.department = 'Women'
+ORDER BY p.category
+LIMIT 7`;
+
+const NO_CHART_RESULT: QueryResult = {
+  columns: ["department", "category"],
+  rows: ["Accessories", "Active", "Blazers & Jackets", "Dresses", "Intimates", "Jeans", "Leggings"].map((category) => ({
+    department: "Women",
+    category,
+  })),
+  chart_spec: null,
+  // Đúng câu fallback_insight() của BE khi LLM lỗi và không có chart_spec (nhiều dòng).
+  insight: "Truy vấn trả về 7 dòng.",
+};
 
 // ---------------------------------------------------------------------------
 // Số byte (data_model.md §4.2 và file 09)
@@ -367,10 +396,14 @@ export const MOCK_SCENARIOS: readonly MockScenario[] = [
     question: "Doanh thu theo khu vực",
     keywords: ["khu vuc"],
     expected:
-      "analyzing → clarification (không hỏi kỳ → không có chip, tự gõ câu trả lời) → lượt mới cùng conversation_id → … → completed",
+      "analyzing → clarification (1–2 câu + 3 phương án nằm trong câu, không hỏi kỳ → không có chip, tự gõ câu trả lời) → lượt mới cùng conversation_id → … → completed",
     flow: {
       kind: "clarification",
-      question: "Bạn muốn xem doanh thu theo quốc gia của khách hàng hay theo kho phân phối?",
+      // TODO(KT-20): BE hiện chỉ cho 4 bảng (orders, order_items, products, events) → followUp theo users.country
+      // chưa chạy được ở real. Đề xuất, không chặn demo.
+      question:
+        "Mình hiểu bạn muốn xem doanh thu thuần chia theo khu vực, nhưng chưa rõ “khu vực” là gì. " +
+        "Bạn muốn xem theo quốc gia của khách hàng, theo bang/tỉnh của khách hàng, hay theo kho phân phối?",
       followUp: { kind: "sql", sql: SQL_COUNTRY, estimatedBytes: 2_310_144, result: buildRevenueByCountry() },
     },
     devAction: "none",
@@ -384,7 +417,9 @@ export const MOCK_SCENARIOS: readonly MockScenario[] = [
       "analyzing → clarification (hỏi kỳ báo cáo → hiện chip Tháng này · Quý này · Năm nay · Từ trước đến nay) → chip/ô nhập → … → completed (1 dòng). Mock trả cùng kết quả cho mọi kỳ.",
     flow: {
       kind: "clarification",
-      question: "Bạn muốn xem số đơn hợp lệ trong kỳ báo cáo nào?",
+      question:
+        "Mình hiểu bạn muốn đếm số đơn hợp lệ (đã loại đơn hủy và hoàn trả), nhưng chưa rõ khoảng thời gian nào. " +
+        "Bạn muốn xem tháng này, quý này hay năm nay?",
       followUp: {
         kind: "sql",
         sql: SQL_VALID_ORDERS,
@@ -393,7 +428,41 @@ export const MOCK_SCENARIOS: readonly MockScenario[] = [
           columns: ["valid_orders"],
           rows: [{ valid_orders: 48_215 }],
           chart_spec: null,
-          insight: "Năm 2026 có khoảng 48.215 đơn hợp lệ, đã loại đơn hủy và hoàn trả (M05). (Số liệu mock)",
+          insight:
+            "Kỳ đã chọn có khoảng 48.215 đơn hợp lệ. " +
+            "Giả định: đơn hợp lệ là đơn không ở trạng thái hủy hoặc hoàn trả (M05), tính theo ngày tạo đơn. (Số liệu mock)",
+        },
+      },
+    },
+    devAction: "none",
+  },
+  {
+    id: "CLAR-2",
+    title: "Hỏi lại 2 vòng rồi bị chặn",
+    question: "Tình hình bán hàng thế nào?",
+    keywords: ["tinh hinh"],
+    expected:
+      "analyzing → clarification (vòng 1) → trả lời → analyzing → clarification (vòng 2) → trả lời → analyzing → blocked (INVALID_REQUEST; error.message là kết luận BE đã hiểu + phương án, FE thêm gợi ý nêu rõ chỉ số/thời gian/nhóm, không có nút chạy). Mock không đọc nội dung câu trả lời; FE không tự đếm vòng.",
+    flow: {
+      kind: "clarification",
+      question:
+        "Mình hiểu bạn muốn xem tình hình bán hàng, nhưng chưa rõ chỉ số cần xem. " +
+        "Bạn muốn xem doanh thu thuần, số đơn hợp lệ hay tỷ lệ hoàn trả?",
+      followUp: {
+        kind: "clarification",
+        question:
+          "Mình vẫn chưa xác định được một chỉ số cụ thể. " +
+          "Bạn có thể chọn: doanh thu thuần theo tháng, số đơn hợp lệ theo danh mục, hoặc tỷ lệ hoàn trả theo ngành hàng.",
+        followUp: {
+          kind: "error",
+          status: "blocked",
+          error: {
+            code: "INVALID_REQUEST",
+            message:
+              "Mình hiểu bạn muốn xem tổng quan bán hàng nhưng chưa xác định được chỉ số cần tính. " +
+              "Bạn có thể hỏi: “Doanh thu thuần từng tháng năm 2025”, “Số đơn hợp lệ quý này” hoặc “Tỷ lệ hoàn trả theo danh mục năm nay”.",
+          },
+          afterGeneratingSql: false,
         },
       },
     },
@@ -448,6 +517,16 @@ export const MOCK_SCENARIOS: readonly MockScenario[] = [
       error: { code: "INTERNAL_ERROR", message: "Hệ thống gặp lỗi khi xử lý, vui lòng thử lại." },
       afterGeneratingSql: true,
     },
+    devAction: "none",
+  },
+  {
+    id: "NO-CHART",
+    title: "Không vẽ biểu đồ (chart_spec null)",
+    question: "Danh sách danh mục sản phẩm của ngành hàng nữ",
+    keywords: ["danh sach"],
+    expected:
+      "… → ready → executing → completed (7 dòng, không có cột số → chart_spec null → chỉ hiện bảng, không báo lỗi; insight dạng fallback của BE)",
+    flow: { kind: "sql", sql: SQL_NO_CHART, estimatedBytes: 524_288, result: NO_CHART_RESULT },
     devAction: "none",
   },
   {

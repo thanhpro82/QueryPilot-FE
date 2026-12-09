@@ -156,8 +156,9 @@ export interface ProgressSnapshot extends SnapshotBase {
 export interface ClarificationSnapshot extends SnapshotBase {
   status: "clarification";
   clarification_question: string;
-  // TODO(KT-01): api_spec chưa trả danh sách gợi ý → FE giữ ô nhập tự do; chip kỳ báo cáo chỉ hiện
-  // khi câu làm rõ hỏi về kỳ (lib/turn-ui.ts `isPeriodClarification`).
+  // KT-01 (BE #18 chốt 08/12): không có trường gợi ý riêng — 1–2 câu + 2–3 phương án nằm trong
+  // `clarification_question`, FE hiển thị nguyên văn; chip kỳ báo cáo chỉ hiện khi câu làm rõ hỏi về kỳ
+  // (lib/turn-ui.ts `isPeriodClarification`). Tách gợi ý thành trường riêng là đề xuất sau demo.
 }
 
 /** ready, awaiting_approval: có SQL preview, version, ước tính byte. */
