@@ -5,7 +5,6 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
 import { Spinner } from "@/components/ui/Spinner";
 import { useAuth } from "@/lib/auth/auth-context";
 import { MISCONFIGURED_MESSAGE } from "@/lib/auth/auth-store";
@@ -62,9 +61,9 @@ export function LoginForm() {
   }
 
   return (
-    <Card className="flex w-full max-w-sm flex-col gap-5 p-6">
+    <div className="flex w-full max-w-sm flex-col gap-5 rounded-2xl border border-white/10 bg-surface/70 p-7 shadow-[0_24px_60px_rgba(0,0,0,0.45)] backdrop-blur-xl">
       <div className="flex items-center justify-between gap-2">
-        <h1 className="text-xl font-semibold">Đăng nhập QueryPilot</h1>
+        <h1 className="text-xl font-semibold">Đăng nhập</h1>
         {isDemo && <Badge tone="warning">Chế độ demo</Badge>}
       </div>
 
@@ -83,7 +82,7 @@ export function LoginForm() {
             disabled={misconfigured || submitting}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="h-10 rounded-md border border-zinc-300 bg-white px-3 font-normal outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200 disabled:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900"
+            className="h-11 rounded-[10px] border border-line-strong bg-canvas/60 px-3 font-normal text-ink outline-none focus:border-focus focus:ring-2 focus:ring-focus/40 disabled:opacity-60"
           />
         </label>
         <label className="flex flex-col gap-1 text-sm font-medium">
@@ -96,17 +95,17 @@ export function LoginForm() {
             disabled={misconfigured || submitting}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="h-10 rounded-md border border-zinc-300 bg-white px-3 font-normal outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200 disabled:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900"
+            className="h-11 rounded-[10px] border border-line-strong bg-canvas/60 px-3 font-normal text-ink outline-none focus:border-focus focus:ring-2 focus:ring-focus/40 disabled:opacity-60"
           />
         </label>
-        <Button type="submit" disabled={misconfigured || submitting || email.trim() === "" || password === ""}>
+        <Button type="submit" className="mt-1 h-11 rounded-[10px]" disabled={misconfigured || submitting || email.trim() === "" || password === ""}>
           {submitting && <Spinner label="Đang đăng nhập" />}
           Đăng nhập
         </Button>
       </form>
 
       {isDemo && (
-        <div className="rounded-md bg-zinc-50 p-3 text-xs text-zinc-600 dark:bg-zinc-900 dark:text-zinc-400">
+        <div className="rounded-[10px] border border-line bg-canvas/60 p-3 text-xs text-muted">
           <p className="font-semibold">Tài khoản demo (chỉ có khi chạy mock, không có ở chế độ real)</p>
           <ul className="mt-1 list-inside list-disc">
             {MOCK_ACCOUNTS.map((a) => (
@@ -117,6 +116,7 @@ export function LoginForm() {
           </ul>
         </div>
       )}
-    </Card>
+      <p className="text-xs text-muted">Quyền Analyst hoặc Quản trị viên do quản trị hệ thống cấp.</p>
+    </div>
   );
 }

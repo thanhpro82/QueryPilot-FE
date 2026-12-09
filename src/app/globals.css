@@ -12,7 +12,8 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /*
- * Bảng màu (Hân chốt 08/12): giữ màu của giao diện cũ — trung tính zinc + nhấn blue-600.
+ * Bảng màu (Hân chốt 09/12, theo mockup "QueryPilot UI mockup"): sáng nền #F7F8FC + bề mặt trắng, tối navy
+ * #0B1020 / #121A2E; nhấn blue-600 #2563EB ở cả hai chế độ. Mọi cặp chữ/nền ≥ 4,5:1, viền ô nhập ≥ 3:1.
  * Màu trạng thái dịu: xanh lá CHỈ cho "thành công" (badge completed), hổ phách cho cảnh báo, đỏ cho lỗi/chặn.
  * accent        = nền nút chính (cả hai chế độ #2563EB, chữ trắng 5,2:1).
  * accent-link   = chữ/biểu tượng màu nhấn trên nền thường (link, icon badge info, vòng focus).
@@ -21,22 +22,22 @@
  */
 :root {
   color-scheme: light;
-  --canvas: #ffffff;
+  --canvas: #f7f8fc;
   --surface: #ffffff;
-  --surface-2: #fafafa;
-  --ink: #18181b;
-  --muted: #52525b;
-  --line: #e4e4e7;
-  --line-strong: #71717a;
+  --surface-2: #f1f4fb;
+  --ink: #0f172a;
+  --muted: #5b6478;
+  --line: #e4e7ef;
+  --line-strong: #7a8397;
   --accent: #2563eb;
   --accent-hover: #1d4ed8;
   --on-accent: #ffffff;
-  --accent-soft: #eff6ff;
+  --accent-soft: #eef2ff;
   --accent-text: #1d4ed8;
   --accent-link: #1d4ed8;
   --focus: #2563eb;
   --success: #15803d;
-  --success-soft: #f0fdf4;
+  --success-soft: #dcfce7;
   --warning: #b45309;
   --warning-soft: #fffbeb;
   --danger: #b91c1c;
@@ -45,34 +46,42 @@
   --sql-function: #a21caf;
   --sql-string: #92400e;
   --sql-number: #0e7490;
+  --elev-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.06);
+  --elev-raised: 0 12px 32px rgba(15, 23, 42, 0.08);
+  --glow-1: rgba(37, 99, 235, 0.1);
+  --glow-2: rgba(99, 102, 241, 0.1);
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --canvas: #09090b;
-  --surface: #09090b;
-  --surface-2: #18181b;
-  --ink: #f4f4f5;
-  --muted: #a1a1aa;
-  --line: #27272a;
-  --line-strong: #71717a;
+  --canvas: #0b1020;
+  --surface: #121a2e;
+  --surface-2: #1a2440;
+  --ink: #e7ecf7;
+  --muted: #9aa4bd;
+  --line: #26304a;
+  --line-strong: #5d6a88;
   --accent: #2563eb;
   --accent-hover: #1d4ed8;
   --on-accent: #ffffff;
-  --accent-soft: #172554;
-  --accent-text: #bfdbfe;
-  --accent-link: #60a5fa;
-  --focus: #60a5fa;
-  --success: #86efac;
-  --success-soft: #0d2116;
+  --accent-soft: #1b2a52;
+  --accent-text: #c7daff;
+  --accent-link: #8db8ff;
+  --focus: #8db8ff;
+  --success: #4ade80;
+  --success-soft: #11331f;
   --warning: #fcd34d;
   --warning-soft: #2a1f0d;
   --danger: #fca5a5;
   --danger-soft: #2b1215;
-  --sql-keyword: #60a5fa;
+  --sql-keyword: #8db8ff;
   --sql-function: #e879f9;
   --sql-string: #fcd34d;
   --sql-number: #67e8f9;
+  --elev-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
+  --elev-raised: 0 12px 32px rgba(0, 0, 0, 0.35);
+  --glow-1: rgba(37, 99, 235, 0.18);
+  --glow-2: rgba(99, 102, 241, 0.14);
 }
 
 @theme inline {
@@ -99,6 +108,8 @@
   --color-warning-soft: var(--warning-soft);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
+  --shadow-card: var(--elev-card);
+  --shadow-raised: var(--elev-raised);
   /* Giữ tên cũ cho code đang dùng bg-background / text-foreground. */
   --color-background: var(--canvas);
   --color-foreground: var(--ink);
@@ -190,6 +201,51 @@
   color: var(--ink);
 }
 
+/* Nền màn hỏi đáp: hai quầng sáng xanh/chàm rất nhạt (mockup), đứng yên. */
+.qp-mesh {
+  background:
+    radial-gradient(620px 420px at 32% 12%, var(--glow-1), transparent 70%),
+    radial-gradient(520px 380px at 72% 32%, var(--glow-2), transparent 70%),
+    var(--canvas);
+}
+
+/* Quả cầu ở màn trống: "thở" chậm. Tắt khi người dùng chọn giảm chuyển động. */
+.qp-orb {
+  background: radial-gradient(circle at 35% 30%, #93c5fd, #2563eb 55%, #4338ca);
+  box-shadow: 0 0 0 10px rgba(37, 99, 235, 0.08), 0 18px 48px rgba(37, 99, 235, 0.35);
+  animation: qp-breathe 4.5s ease-in-out infinite;
+}
+@keyframes qp-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+/* Thẻ trả lời trượt nhẹ lên khi xuất hiện. */
+.qp-rise {
+  animation: qp-rise 0.32s ease-out both;
+}
+@keyframes qp-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Ô nhập nằm trong thẻ: vòng focus vẽ trên thẻ (focus-within) thay vì trên textarea. */
+textarea.qp-bare:focus-visible,
+input.qp-bare:focus-visible {
+  outline: none !important;
+}
+
 /* Tôn trọng prefers-reduced-motion: bỏ chuyển cảnh; spinner quay chậm (vẫn có chữ trạng thái đi kèm). */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -199,7 +255,9 @@
     scroll-behavior: auto !important;
   }
 
-  .animate-pulse {
+  .animate-pulse,
+  .qp-orb,
+  .qp-rise {
     animation: none !important;
   }
 

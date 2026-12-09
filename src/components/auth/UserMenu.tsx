@@ -47,11 +47,11 @@ export function UserMenu({ me, signingOut, onSignOut }: { me: Me; signingOut: bo
         aria-controls={panelId}
         aria-label={`Tài khoản: ${me.email}, vai trò ${roleLabel}`}
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-line px-1.5 pr-2 transition-colors duration-150 hover:bg-surface-2"
+        className="inline-flex min-h-10 items-center gap-2 rounded-full border border-line bg-surface py-1 pl-1 pr-3 transition-colors duration-150 hover:bg-surface-2"
       >
         <span
           aria-hidden
-          className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-accent text-xs font-semibold text-on-accent"
+          className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-accent-soft text-xs font-bold text-accent-text"
         >
           {initial}
         </span>

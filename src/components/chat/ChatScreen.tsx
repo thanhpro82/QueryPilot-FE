@@ -1,7 +1,16 @@
 "use client";
 
+import {
+  CircleDollarSign,
+  Lightbulb,
+  PackageSearch,
+  RotateCcw,
+  ShieldCheck,
+  TrendingUp,
+  type LucideIcon,
+} from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -29,46 +38,89 @@ function conversationIdFromPath(pathname: string): string | null {
 
 interface SampleQuestion {
   code: string | null;
+  /** Nhãn nhóm hiện trên thẻ (real: theo chủ đề câu hỏi; mock: không có). */
+  topic: string | null;
+  Icon: LucideIcon | null;
   question: string;
 }
 
+/** Nhóm + biểu tượng cho 4 câu mẫu real (cùng thứ tự REAL_SAMPLE_QUESTIONS trong lib/turn-ui.ts). */
+const REAL_TOPICS: readonly { topic: string; Icon: LucideIcon }[] = [
+  { topic: "Doanh thu", Icon: TrendingUp },
+  { topic: "GMV", Icon: CircleDollarSign },
+  { topic: "Tồn kho", Icon: PackageSearch },
+  { topic: "Hoàn trả", Icon: RotateCcw },
+];
+
 /** Mock: đủ các câu của bộ mock (spec FE §9) kèm mã; real: câu "an toàn" từ business_glossary §7. */
 const SAMPLE_QUESTIONS: readonly SampleQuestion[] = isMockMode
-  ? MOCK_SCENARIOS.map((s) => ({ code: s.id, question: s.question }))
-  : REAL_SAMPLE_QUESTIONS.map((question) => ({ code: null, question }));
+  ? MOCK_SCENARIOS.map((s) => ({ code: s.id, topic: null, Icon: null, question: s.question }))
+  : REAL_SAMPLE_QUESTIONS.map((question, i) => ({
+      code: null,
+      topic: REAL_TOPICS[i]?.topic ?? "Gợi ý",
+      Icon: REAL_TOPICS[i]?.Icon ?? Lightbulb,
+      question,
+    }));
 
-function EmptyState({ onPick }: { onPick: (question: string) => void }) {
+/**
+ * Màn trống /chat (mockup 09/12): quả cầu, lời chào, thẻ gợi ý ĐẶT TRÊN ô nhập (Hân: để dưới dễ bị khuất),
+ * rồi ô nhập ở giữa màn. Bấm thẻ chỉ điền câu vào ô nhập, người dùng vẫn tự bấm Gửi.
+ */
+function EmptyState({ onPick, input }: { onPick: (question: string) => void; input: ReactNode }) {
   return (
-    <div className="mx-auto flex w-full max-w-[880px] flex-col gap-6 py-10">
-      <div className="flex flex-col gap-1">
-        <h2 className="text-2xl font-semibold">Bạn muốn xem số liệu gì?</h2>
-        <p className="text-sm text-muted">
-          Hỏi bằng tiếng Việt. QueryPilot chỉ đọc dữ liệu, truy vấn lớn sẽ cần bạn xác nhận trước khi chạy.
+    <div className="mx-auto flex w-full max-w-[760px] flex-col items-center gap-7 py-10 md:py-14">
+      <div aria-hidden className="qp-orb h-16 w-16 rounded-full md:h-[76px] md:w-[76px]" />
+      <div className="flex flex-col gap-2.5 text-center">
+        <h1 className="text-2xl font-bold tracking-tight md:text-[2rem] md:leading-[1.2]">
+          Chào bạn, hôm nay bạn muốn xem số liệu gì?
+        </h1>
+        <p className="mx-auto max-w-[560px] text-base text-muted">
+          Hỏi bằng tiếng Việt. QueryPilot viết SQL, kiểm tra an toàn và ước tính chi phí trước khi chạy trên BigQuery.
         </p>
       </div>
-      <div className="flex flex-col gap-3">
-        <p className="text-sm font-semibold text-muted">
-          {isMockMode ? "Câu hỏi mẫu của bộ mock (bấm để điền vào ô nhập)" : "Câu hỏi mẫu (bấm để điền vào ô nhập)"}
-        </p>
-        <ul className="grid gap-2 sm:grid-cols-2">
+
+      <div role="group" aria-labelledby="sample-heading" className="flex w-full flex-col gap-2.5">
+        <h2 id="sample-heading" className="flex items-center gap-2 text-xs font-semibold text-muted">
+          <Lightbulb aria-hidden className="h-4 w-4 text-accent-link" />
+          {isMockMode ? "Câu hỏi mẫu của bộ mock: bấm một thẻ để điền câu hỏi" : "Gợi ý để bắt đầu: bấm một thẻ để điền câu hỏi"}
+        </h2>
+        <ul className={`grid gap-3 sm:grid-cols-2 ${isMockMode ? "max-h-72 overflow-y-auto pr-1" : ""}`}>
           {SAMPLE_QUESTIONS.map((sample) => (
             <li key={`${sample.code ?? ""}-${sample.question}`}>
               <button
                 type="button"
                 onClick={() => onPick(sample.question)}
-                className="flex h-full min-h-11 w-full items-start gap-3 rounded-lg border border-line bg-surface px-4 py-3 text-left text-sm text-ink transition-colors duration-150 hover:border-accent hover:bg-accent-soft"
+                className="flex h-full min-h-11 w-full items-start gap-3 rounded-[14px] border border-line bg-surface px-4 py-3.5 text-left text-ink transition duration-200 hover:-translate-y-0.5 hover:border-accent hover:shadow-card"
               >
+                {sample.Icon && (
+                  <span
+                    aria-hidden
+                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-accent-soft text-accent-link"
+                  >
+                    <sample.Icon className="h-[18px] w-[18px]" />
+                  </span>
+                )}
                 {sample.code && (
                   <span className="mt-0.5 shrink-0 rounded border border-line bg-surface-2 px-1.5 font-mono text-xs text-muted">
                     {sample.code}
                   </span>
                 )}
-                <span>{sample.question}</span>
+                <span className="flex min-w-0 flex-col gap-0.5">
+                  {sample.topic && <span className="text-xs font-semibold text-accent-link">{sample.topic}</span>}
+                  <span className="text-[0.9375rem] leading-snug">{sample.question}</span>
+                </span>
               </button>
             </li>
           ))}
         </ul>
       </div>
+
+      <div className="w-full">{input}</div>
+
+      <p className="flex items-center gap-2 text-center text-xs text-muted">
+        <ShieldCheck aria-hidden className="h-4 w-4 shrink-0 text-success" />
+        Mọi truy vấn chỉ đọc, được ước tính chi phí trước khi chạy và ghi vào nhật ký.
+      </p>
     </div>
   );
 }
@@ -84,7 +136,7 @@ function TurnList({ conversation }: { conversation: ConversationController }) {
   }, [turns.length, lastStatus]);
 
   return (
-    <div className="mx-auto flex w-full max-w-[880px] flex-col gap-10 py-6">
+    <div className="mx-auto flex w-full max-w-[880px] flex-col gap-10 py-8">
       {/* Thông báo trạng thái lượt mới nhất cho trình đọc màn hình (vùng tin nhắn mới, aria-live polite). */}
       <p className="sr-only" aria-live="polite">
         {lastStatus ? `Trạng thái lượt mới nhất: ${STATUS_LABEL_VI[lastStatus]}` : ""}
@@ -165,6 +217,23 @@ export function ChatScreen({ userId }: { userId: string }) {
   const lockedReason = loadState === "loading" ? "Đang tải hội thoại…" : inputLockedReason(lastTurn?.snapshot.status ?? null);
   const title =
     conversation.conversationId === null ? "Hội thoại mới" : (turns[0]?.snapshot.question ?? "Hội thoại");
+  // Màn trống: ô nhập nằm giữa màn (dưới thẻ gợi ý); có lượt hỏi → ô nhập về đáy.
+  const isEmpty = loadState !== "loading" && loadState !== "error" && turns.length === 0;
+
+  const inputBlock = (
+    <div className="flex w-full flex-col gap-2">
+      {restored && <Alert tone="info">Đã khôi phục câu hỏi bạn đang gõ trước khi phiên hết hạn.</Alert>}
+      {chatError && loadState !== "error" && <Alert tone="warning">{chatError.message}</Alert>}
+      <ChatInput
+        value={text}
+        onChange={onTextChange}
+        onSubmit={submit}
+        sending={conversation.sending}
+        lockedReason={lockedReason}
+        retryAt={chatError?.retryAt ?? null}
+      />
+    </div>
+  );
 
   const sidebar = (
     <ConversationSidebar
@@ -196,16 +265,23 @@ export function ChatScreen({ userId }: { userId: string }) {
       )}
 
       <section className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <div className="flex min-h-14 shrink-0 items-center gap-3 border-b border-line bg-surface px-4 py-2 md:px-6">
+        {/* Thanh tiêu đề: ẩn ở màn trống trên màn rộng (lời chào là h1); màn hẹp vẫn giữ nút Lịch sử. */}
+        <div
+          className={`flex min-h-14 shrink-0 items-center gap-3 border-b border-line bg-surface px-4 py-2 md:px-6 ${
+            isEmpty ? "md:hidden" : ""
+          }`}
+        >
           <Button size="sm" variant="secondary" className="md:hidden" onClick={() => setDrawerOpen(true)}>
             Lịch sử
           </Button>
-          <h1 className="truncate text-lg font-semibold" title={title}>
-            {title}
-          </h1>
+          {!isEmpty && (
+            <h1 className="truncate text-lg font-semibold" title={title}>
+              {title}
+            </h1>
+          )}
         </div>
 
-        <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain bg-canvas px-4 md:px-6">
+        <div className="qp-mesh relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 md:px-6">
           {loadState === "loading" && (
             <div className="mx-auto flex w-full max-w-[880px] flex-col gap-4 py-6" aria-busy="true">
               <p className="flex items-center gap-2 text-sm text-muted">
@@ -228,26 +304,15 @@ export function ChatScreen({ userId }: { userId: string }) {
               </div>
             </div>
           )}
-          {loadState !== "loading" && loadState !== "error" && turns.length === 0 && (
-            <EmptyState onPick={(q) => onTextChange(q)} />
-          )}
+          {isEmpty && <EmptyState onPick={(q) => onTextChange(q)} input={inputBlock} />}
           {turns.length > 0 && <TurnList conversation={conversation} />}
         </div>
 
-        <div className="shrink-0 border-t border-line bg-surface px-4 py-3 md:px-6">
-          <div className="mx-auto flex w-full max-w-[880px] flex-col gap-2">
-            {restored && <Alert tone="info">Đã khôi phục câu hỏi bạn đang gõ trước khi phiên hết hạn.</Alert>}
-            {chatError && loadState !== "error" && <Alert tone="warning">{chatError.message}</Alert>}
-            <ChatInput
-              value={text}
-              onChange={onTextChange}
-              onSubmit={submit}
-              sending={conversation.sending}
-              lockedReason={lockedReason}
-              retryAt={chatError?.retryAt ?? null}
-            />
+        {!isEmpty && (
+          <div className="shrink-0 border-t border-line bg-canvas px-4 py-3 md:px-6">
+            <div className="mx-auto w-full max-w-[880px]">{inputBlock}</div>
           </div>
-        </div>
+        )}
       </section>
     </div>
   );
