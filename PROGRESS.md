@@ -31,3 +31,4 @@
 - `2026-12-08 21:46` · `3c271aa` (`feat/fe-sync-be18`) **nghan** — feat(fe): đồng bộ hỏi lại 2 vòng và gợi ý INVALID_REQUEST theo BE #18 (#1) · *9 file(s)*
 - `2026-12-08 21:53` · `69f274c` (`feat/fe-sync-be18`) **nghan** — docs(worklog): ghi số PR đồng bộ #18 · *1 file(s)*
 - `2026-12-09 00:14` · `fcb5288` (`feat/fe-ui-refresh`) **nghan** — feat(fe): theme sáng/tối, font Be Vietnam Pro, thang cỡ chữ và màu xanh dương (#1) · *18 file(s)*
+- `2026-12-09 08:48` · `61cee60` (`feat/fe-ui-refresh`) **nghan** — feat(fe): bố cục /chat, khung kết quả, biểu đồ ngang và thẻ trạng thái (#1) · *18 file(s)*
