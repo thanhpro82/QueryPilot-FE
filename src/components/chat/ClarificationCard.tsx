@@ -1,9 +1,11 @@
 "use client";
 
+import { CircleHelp } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Spinner } from "@/components/ui/Spinner";
 import { isPeriodClarification, PERIOD_CHIPS } from "@/lib/turn-ui";
+import { StatePanel } from "./StatePanel";
 
 interface ClarificationCardProps {
   question: string;
@@ -40,45 +42,52 @@ export function ClarificationCard({ question, interactive, onAnswer }: Clarifica
   }
 
   return (
-    <div className="flex flex-col gap-4 rounded-lg border border-line border-l-4 border-l-warning bg-surface p-5 text-sm text-ink">
+    <StatePanel
+      tone="warning"
+      icon={<CircleHelp className="h-5 w-5" />}
+      title="Cần bạn làm rõ thêm"
+      tryTitle={interactive ? "Trả lời để tiếp tục" : "Đã xử lý"}
+      tryContent={
+        interactive ? (
+          <>
+            {showChips && (
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Gợi ý kỳ báo cáo">
+                {PERIOD_CHIPS.map((chip) => (
+                  <Button key={chip} size="sm" variant="secondary" disabled={disabled} onClick={() => void send(chip)}>
+                    {chip}
+                  </Button>
+                ))}
+              </div>
+            )}
+            <form onSubmit={onSubmit} className="flex flex-col gap-2 sm:flex-row">
+              <label htmlFor={`clar-${question.length}`} className="sr-only">
+                Câu trả lời của bạn
+              </label>
+              <input
+                id={`clar-${question.length}`}
+                value={answer}
+                onChange={(e) => setAnswer(e.target.value)}
+                disabled={disabled}
+                placeholder="Nhập câu trả lời của bạn…"
+                className="min-h-11 flex-1 rounded-md border border-line-strong bg-surface px-3 text-sm text-ink placeholder:text-muted disabled:bg-surface-2 disabled:text-muted"
+              />
+              <Button type="submit" disabled={disabled || answer.trim() === ""}>
+                {submitting ? (
+                  <>
+                    <Spinner label="Đang gửi" /> Đang gửi…
+                  </>
+                ) : (
+                  "Trả lời"
+                )}
+              </Button>
+            </form>
+          </>
+        ) : (
+          <p className="text-muted">Câu hỏi làm rõ đã được trả lời ở lượt sau hoặc đang xử lý.</p>
+        )
+      }
+    >
       <p className="max-w-[70ch] whitespace-pre-wrap break-words">{question}</p>
-      {interactive ? (
-        <>
-          {showChips && (
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Gợi ý kỳ báo cáo">
-              {PERIOD_CHIPS.map((chip) => (
-                <Button key={chip} size="sm" variant="secondary" disabled={disabled} onClick={() => void send(chip)}>
-                  {chip}
-                </Button>
-              ))}
-            </div>
-          )}
-          <form onSubmit={onSubmit} className="flex flex-col gap-2 sm:flex-row">
-            <label htmlFor={`clar-${question.length}`} className="sr-only">
-              Câu trả lời của bạn
-            </label>
-            <input
-              id={`clar-${question.length}`}
-              value={answer}
-              onChange={(e) => setAnswer(e.target.value)}
-              disabled={disabled}
-              placeholder="Nhập câu trả lời của bạn…"
-              className="flex-1 min-h-11 rounded-md border border-line-strong bg-surface px-3 text-sm text-ink placeholder:text-muted disabled:bg-surface-2 disabled:text-muted"
-            />
-            <Button type="submit" disabled={disabled || answer.trim() === ""}>
-              {submitting ? (
-                <>
-                  <Spinner label="Đang gửi" /> Đang gửi…
-                </>
-              ) : (
-                "Trả lời"
-              )}
-            </Button>
-          </form>
-        </>
-      ) : (
-        <p className="text-xs text-muted">Câu hỏi làm rõ đã được trả lời ở lượt sau hoặc đang xử lý.</p>
-      )}
-    </div>
+    </StatePanel>
   );
 }

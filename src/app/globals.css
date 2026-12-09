@@ -41,6 +41,10 @@
   --warning-soft: #fffbeb;
   --danger: #b91c1c;
   --danger-soft: #fef2f2;
+  --sql-keyword: #1d4ed8;
+  --sql-function: #a21caf;
+  --sql-string: #92400e;
+  --sql-number: #0e7490;
 }
 
 [data-theme="dark"] {
@@ -65,6 +69,10 @@
   --warning-soft: #2a1f0d;
   --danger: #fca5a5;
   --danger-soft: #2b1215;
+  --sql-keyword: #60a5fa;
+  --sql-function: #e879f9;
+  --sql-string: #fcd34d;
+  --sql-number: #67e8f9;
 }
 
 @theme inline {
@@ -158,6 +166,28 @@
   summary {
     cursor: pointer;
   }
+}
+
+/* Tô màu SQL (components/chat/sql-highlight.tsx). Tương phản ≥ 4.5:1 trên nền phụ ở cả hai chế độ. */
+.sql-keyword {
+  color: var(--sql-keyword);
+  font-weight: 500;
+}
+.sql-function {
+  color: var(--sql-function);
+}
+.sql-string {
+  color: var(--sql-string);
+}
+.sql-number {
+  color: var(--sql-number);
+}
+.sql-comment {
+  color: var(--muted);
+  font-style: italic;
+}
+.sql-ident {
+  color: var(--ink);
 }
 
 /* Tôn trọng prefers-reduced-motion: bỏ chuyển cảnh; spinner quay chậm (vẫn có chữ trạng thái đi kèm). */

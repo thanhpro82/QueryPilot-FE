@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Badge } from "@/components/ui/Badge";
+import { UserMenu } from "./UserMenu";
 import { Button } from "@/components/ui/Button";
 import { useAuth } from "@/lib/auth/auth-context";
 import { isMockMode } from "@/lib/config";
@@ -124,22 +125,15 @@ export function AppNav({ me }: { me: Me }) {
   );
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-surface">
+    <header className="relative z-30 shrink-0 border-b border-line bg-surface">
       {/* Cùng lề px-4 / md:px-6 với sidebar và nội dung bên dưới (không dùng max-w riêng cho thanh điều hướng). */}
-      <div className="flex h-16 w-full items-center gap-4 px-4 md:px-6">
+      <div className="flex min-h-16 w-full items-center gap-4 px-4 md:px-6">
         <Wordmark />
-        <nav aria-label="Điều hướng chính" className="hidden min-w-0 flex-1 items-center gap-1 md:flex">
+        <nav aria-label="Điều hướng chính" className="hidden min-w-0 flex-1 items-center gap-1 md:ml-2 md:flex">
           {links}
         </nav>
-        <div className="ml-auto hidden shrink-0 items-center gap-3 md:flex">
-          <span className="hidden max-w-52 truncate text-xs text-muted xl:inline" title={me.email}>
-            {me.email}
-          </span>
-          <RoleBadge admin={isAdmin} />
-          <ThemeToggle compact />
-          <Button size="sm" variant="secondary" disabled={signingOut} onClick={handleSignOut}>
-            Đăng xuất
-          </Button>
+        <div className="ml-auto hidden shrink-0 items-center md:flex">
+          <UserMenu me={me} signingOut={signingOut} onSignOut={handleSignOut} />
         </div>
         <Button
           size="sm"
@@ -153,7 +147,10 @@ export function AppNav({ me }: { me: Me }) {
         </Button>
       </div>
       {open && (
-        <div id="mobile-nav" className="flex flex-col gap-1 border-t border-line px-4 py-3 md:hidden">
+        <div
+          id="mobile-nav"
+          className="absolute inset-x-0 top-full flex max-h-[80dvh] flex-col gap-1 overflow-y-auto border-y border-line bg-surface px-4 py-3 shadow-lg md:hidden"
+        >
           <nav aria-label="Điều hướng chính (di động)" className="flex flex-col gap-1">
             {links}
           </nav>

@@ -77,7 +77,7 @@ export function ThemeToggle({ compact = false, className = "" }: { compact?: boo
             title={o.label}
             tabIndex={checked ? 0 : -1}
             onClick={() => setPreference(o.value)}
-            className={`inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-md px-2 text-xs font-medium transition-colors duration-150 ${
+            className={`inline-flex h-10 min-w-10 items-center whitespace-nowrap justify-center gap-1.5 rounded-md px-2 text-xs font-medium transition-colors duration-150 ${
               checked
                 ? "bg-surface text-accent-text shadow-[0_0_0_1px_var(--line-strong)]"
                 : "text-muted hover:bg-surface hover:text-ink"

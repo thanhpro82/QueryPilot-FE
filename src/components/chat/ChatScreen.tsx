@@ -176,9 +176,9 @@ export function ChatScreen({ userId }: { userId: string }) {
   );
 
   return (
-    <div className="flex h-[calc(100dvh-4rem)] min-h-0">
+    <div className="flex h-full min-h-0">
       {/* Sidebar cố định trên màn rộng */}
-      <aside className="hidden w-72 shrink-0 border-r border-line bg-surface md:flex md:flex-col">{sidebar}</aside>
+      <aside className="hidden min-h-0 w-72 shrink-0 overflow-y-auto border-r border-line bg-surface md:flex md:flex-col">{sidebar}</aside>
 
       {/* Ngăn kéo trên màn hẹp */}
       {drawerOpen && (
@@ -195,8 +195,8 @@ export function ChatScreen({ userId }: { userId: string }) {
         </div>
       )}
 
-      <section className="flex min-w-0 flex-1 flex-col">
-        <div className="flex min-h-14 items-center gap-3 border-b border-line bg-surface px-4 py-2 md:px-6">
+      <section className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <div className="flex min-h-14 shrink-0 items-center gap-3 border-b border-line bg-surface px-4 py-2 md:px-6">
           <Button size="sm" variant="secondary" className="md:hidden" onClick={() => setDrawerOpen(true)}>
             Lịch sử
           </Button>
@@ -205,7 +205,7 @@ export function ChatScreen({ userId }: { userId: string }) {
           </h1>
         </div>
 
-        <div className="flex-1 overflow-y-auto bg-canvas px-4 md:px-6">
+        <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain bg-canvas px-4 md:px-6">
           {loadState === "loading" && (
             <div className="mx-auto flex w-full max-w-[880px] flex-col gap-4 py-6" aria-busy="true">
               <p className="flex items-center gap-2 text-sm text-muted">
@@ -234,7 +234,7 @@ export function ChatScreen({ userId }: { userId: string }) {
           {turns.length > 0 && <TurnList conversation={conversation} />}
         </div>
 
-        <div className="border-t border-line bg-surface px-4 py-3 md:px-6">
+        <div className="shrink-0 border-t border-line bg-surface px-4 py-3 md:px-6">
           <div className="mx-auto flex w-full max-w-[880px] flex-col gap-2">
             {restored && <Alert tone="info">Đã khôi phục câu hỏi bạn đang gõ trước khi phiên hết hạn.</Alert>}
             {chatError && loadState !== "error" && <Alert tone="warning">{chatError.message}</Alert>}

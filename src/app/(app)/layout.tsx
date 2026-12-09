@@ -33,9 +33,12 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   if (state.status !== "authenticated") return <AppSkeleton />;
 
   return (
-    <div className="flex flex-1 flex-col">
+    // Khung ứng dụng cao đúng 1 màn hình (h-dvh), html/body không cuộn. Vùng dưới nav là flex-1 min-h-0:
+    // /chat tự chia sidebar | nội dung và cuộn trong vùng hội thoại; /admin/*, /dev/* cuộn trong <main>.
+    // `relative` để phần tử absolute (sr-only, popup) lấy <main> làm khối chứa, không kéo dài tài liệu.
+    <div className="flex h-dvh flex-col overflow-hidden">
       <AppNav me={state.me} />
-      <div className="flex flex-1 flex-col">{children}</div>
+      <main className="relative flex min-h-0 flex-1 flex-col overflow-y-auto">{children}</main>
     </div>
   );
 }

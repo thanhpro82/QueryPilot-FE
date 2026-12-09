@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbsDown, ThumbsUp } from "lucide-react";
 import { Spinner } from "@/components/ui/Spinner";
 import type { FeedbackRating } from "@/types/api";
 
@@ -9,23 +10,6 @@ interface FeedbackButtonsProps {
   pending: boolean;
   error: string | null;
   onRate: (rating: FeedbackRating) => void;
-}
-
-function ThumbIcon({ down, filled }: { down: boolean; filled: boolean }) {
-  return (
-    <svg
-      viewBox="0 0 20 20"
-      aria-hidden
-      className={`h-5 w-5 ${down ? "rotate-180" : ""}`}
-      fill={filled ? "currentColor" : "none"}
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinejoin="round"
-    >
-      <path d="M6.5 9 9.6 3.2c1.2 0 2 .9 1.8 2.1l-.5 2.9h4.2c1 0 1.7.9 1.5 1.9l-1.1 5.6c-.2.8-.9 1.3-1.7 1.3H6.5Z" />
-      <path d="M3 9h3.5v8H3Z" />
-    </svg>
-  );
 }
 
 const OPTIONS: readonly { rating: FeedbackRating; label: string; active: string }[] = [
@@ -57,7 +41,11 @@ export function FeedbackButtons({ rating, pending, error, onRate }: FeedbackButt
                 selected ? o.active : "border-line-strong text-muted hover:bg-surface-2 hover:text-ink"
               }`}
             >
-              <ThumbIcon down={o.rating === "down"} filled={selected} />
+              {o.rating === "up" ? (
+                <ThumbsUp aria-hidden className="h-5 w-5" fill={selected ? "currentColor" : "none"} fillOpacity={0.25} />
+              ) : (
+                <ThumbsDown aria-hidden className="h-5 w-5" fill={selected ? "currentColor" : "none"} fillOpacity={0.25} />
+              )}
             </button>
           );
         })}

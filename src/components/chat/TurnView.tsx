@@ -5,15 +5,16 @@ import { Button } from "@/components/ui/Button";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useQueryTurn } from "@/hooks/useQueryTurn";
 import type { ConversationController, TurnState } from "@/hooks/useConversation";
-import { formatDuration } from "@/lib/format";
+import { formatDuration, formatMiB } from "@/lib/format";
 import { cancelledMessage, PROGRESS_TEXT, readyText, TURN_DURATION_LABEL } from "@/lib/turn-ui";
 import { ApprovalCard } from "./ApprovalCard";
 import { BlockedCard } from "./BlockedCard";
 import { ClarificationCard } from "./ClarificationCard";
 import { FailedCard } from "./FailedCard";
 import { ResultView } from "./ResultView";
-import { SqlPreview } from "./SqlPreview";
+import { SqlCard } from "./SqlPreview";
 import { StatusBubble } from "./StatusBubble";
+import { stepsForStatus, TurnProgress } from "./TurnProgress";
 
 interface TurnViewProps {
   conversation: ConversationController;
@@ -44,7 +45,7 @@ export function TurnView({ conversation, turn, isLast }: TurnViewProps) {
       const executeFailed = turn.notice !== null && turn.pending === null;
       body = (
         <StatusBubble text={readyText(snapshot.estimated_bytes)} spinning={!executeFailed}>
-          <SqlPreview sql={snapshot.sql} />
+          <SqlCard sql={snapshot.sql} version={snapshot.version} estimatedBytes={snapshot.estimated_bytes} />
           {executeFailed && actions.interactive && (
             <Button size="sm" variant="secondary" className="w-fit" onClick={actions.retryExecute}>
               Thử lại
@@ -103,14 +104,19 @@ export function TurnView({ conversation, turn, isLast }: TurnViewProps) {
     }
   }
 
-  // Trạng thái đang xử lý đã có spinner + chữ trong bong bóng → không thêm badge (tránh lặp).
-  const inProgress =
-    snapshot.status === "analyzing" ||
-    snapshot.status === "generating_sql" ||
-    snapshot.status === "executing" ||
-    snapshot.status === "ready";
-  const durationMs = snapshot.status === "completed" ? turn.durationMs : null;
-  const framed = snapshot.status === "completed";
+  // Đầu thẻ: badge trạng thái + thời gian, số dòng, dung lượng (khi lượt có các số này).
+  const meta: string[] = [];
+  if (snapshot.status === "completed") {
+    if (turn.durationMs !== null) meta.push(`${TURN_DURATION_LABEL}: ${formatDuration(turn.durationMs)}`);
+    meta.push(`${snapshot.result.rows.length.toLocaleString("vi-VN")} dòng`);
+    meta.push(`Quét ${formatMiB(snapshot.estimated_bytes)}`);
+  } else if (snapshot.status === "ready" || snapshot.status === "awaiting_approval") {
+    meta.push(`Ước tính quét ${formatMiB(snapshot.estimated_bytes)}`);
+  }
+  const steps = stepsForStatus(
+    snapshot.status,
+    snapshot.status === "blocked" || snapshot.status === "failed" ? snapshot.error.code : undefined,
+  );
 
   return (
     <article className="flex flex-col gap-3" aria-label={`Lượt hỏi: ${snapshot.question}`}>
@@ -119,19 +125,16 @@ export function TurnView({ conversation, turn, isLast }: TurnViewProps) {
           {snapshot.question}
         </p>
       </div>
-      <div
-        className={`flex min-w-0 flex-col gap-3 ${framed ? "rounded-lg border border-line bg-surface p-5 xl:p-6" : ""}`}
-      >
-        {!inProgress && (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <StatusBadge status={snapshot.status} />
-            {durationMs !== null && (
-              <span className="text-xs text-muted">
-                {TURN_DURATION_LABEL}: {formatDuration(durationMs)}
-              </span>
-            )}
-          </div>
-        )}
+      <div className="flex min-w-0 flex-col gap-5 rounded-xl border border-line bg-surface p-5 xl:p-6">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <StatusBadge status={snapshot.status} />
+          {meta.map((m) => (
+            <span key={m} className="text-xs text-muted">
+              {m}
+            </span>
+          ))}
+        </div>
+        {steps && <TurnProgress steps={steps} />}
         <div className="min-w-0">{body}</div>
       </div>
       {turn.notice && <Alert tone="warning">{turn.notice}</Alert>}
