@@ -32,3 +32,4 @@
 - `2026-12-08 21:53` · `69f274c` (`feat/fe-sync-be18`) **nghan** — docs(worklog): ghi số PR đồng bộ #18 · *1 file(s)*
 - `2026-12-09 00:14` · `fcb5288` (`feat/fe-ui-refresh`) **nghan** — feat(fe): theme sáng/tối, font Be Vietnam Pro, thang cỡ chữ và màu xanh dương (#1) · *18 file(s)*
 - `2026-12-09 08:48` · `61cee60` (`feat/fe-ui-refresh`) **nghan** — feat(fe): bố cục /chat, khung kết quả, biểu đồ ngang và thẻ trạng thái (#1) · *18 file(s)*
+- `2026-12-09 17:08` · `8b0f631` (`feat/fe-ui-refresh`) **nghan** — feat(fe): thẻ kết quả, tiến trình, thanh đo chi phí, menu người dùng; sửa khung cuộn /chat (#1) · *21 file(s)*
