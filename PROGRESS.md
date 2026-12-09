@@ -30,3 +30,7 @@
 - `2026-12-08 20:46` · `58db5e3` (`chore/fe-review-followups`) **nghan** — chore(fe): sửa theo review #7 #8, nút thử lại ở ready và script chạy demo (#1) · *10 file(s)*
 - `2026-12-08 21:46` · `3c271aa` (`feat/fe-sync-be18`) **nghan** — feat(fe): đồng bộ hỏi lại 2 vòng và gợi ý INVALID_REQUEST theo BE #18 (#1) · *9 file(s)*
 - `2026-12-08 21:53` · `69f274c` (`feat/fe-sync-be18`) **nghan** — docs(worklog): ghi số PR đồng bộ #18 · *1 file(s)*
+- `2026-12-09 00:14` · `fcb5288` (`feat/fe-ui-refresh`) **nghan** — feat(fe): theme sáng/tối, font Be Vietnam Pro, thang cỡ chữ và màu xanh dương (#1) · *18 file(s)*
+- `2026-12-09 08:48` · `61cee60` (`feat/fe-ui-refresh`) **nghan** — feat(fe): bố cục /chat, khung kết quả, biểu đồ ngang và thẻ trạng thái (#1) · *18 file(s)*
+- `2026-12-09 17:08` · `8b0f631` (`feat/fe-ui-refresh`) **nghan** — feat(fe): thẻ kết quả, tiến trình, thanh đo chi phí, menu người dùng; sửa khung cuộn /chat (#1) · *21 file(s)*
+- `2026-12-09 17:16` · `0944b1d` (`feat/fe-ui-refresh`) **nghan** — docs(worklog): ghi PR làm mới giao diện · *1 file(s)*

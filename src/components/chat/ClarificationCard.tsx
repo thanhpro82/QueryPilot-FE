@@ -1,9 +1,11 @@
 "use client";
 
+import { CircleHelp } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Spinner } from "@/components/ui/Spinner";
 import { isPeriodClarification, PERIOD_CHIPS } from "@/lib/turn-ui";
+import { StatePanel } from "./StatePanel";
 
 interface ClarificationCardProps {
   question: string;
@@ -40,45 +42,52 @@ export function ClarificationCard({ question, interactive, onAnswer }: Clarifica
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm dark:border-blue-900 dark:bg-blue-950">
-      <p className="whitespace-pre-wrap text-zinc-900 dark:text-zinc-100">{question}</p>
-      {interactive ? (
-        <>
-          {showChips && (
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Gợi ý kỳ báo cáo">
-              {PERIOD_CHIPS.map((chip) => (
-                <Button key={chip} size="sm" variant="secondary" disabled={disabled} onClick={() => void send(chip)}>
-                  {chip}
-                </Button>
-              ))}
-            </div>
-          )}
-          <form onSubmit={onSubmit} className="flex flex-col gap-2 sm:flex-row">
-            <label htmlFor={`clar-${question.length}`} className="sr-only">
-              Câu trả lời của bạn
-            </label>
-            <input
-              id={`clar-${question.length}`}
-              value={answer}
-              onChange={(e) => setAnswer(e.target.value)}
-              disabled={disabled}
-              placeholder="Nhập câu trả lời của bạn…"
-              className="h-10 flex-1 rounded-md border border-zinc-300 bg-white px-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200 disabled:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900"
-            />
-            <Button type="submit" disabled={disabled || answer.trim() === ""}>
-              {submitting ? (
-                <>
-                  <Spinner label="Đang gửi" /> Đang gửi…
-                </>
-              ) : (
-                "Trả lời"
-              )}
-            </Button>
-          </form>
-        </>
-      ) : (
-        <p className="text-xs text-zinc-500 dark:text-zinc-400">Câu hỏi làm rõ đã được trả lời ở lượt sau hoặc đang xử lý.</p>
-      )}
-    </div>
+    <StatePanel
+      tone="warning"
+      icon={<CircleHelp className="h-5 w-5" />}
+      title="Cần bạn làm rõ thêm"
+      tryTitle={interactive ? "Trả lời để tiếp tục" : "Đã xử lý"}
+      tryContent={
+        interactive ? (
+          <>
+            {showChips && (
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Gợi ý kỳ báo cáo">
+                {PERIOD_CHIPS.map((chip) => (
+                  <Button key={chip} size="sm" variant="secondary" disabled={disabled} onClick={() => void send(chip)}>
+                    {chip}
+                  </Button>
+                ))}
+              </div>
+            )}
+            <form onSubmit={onSubmit} className="flex flex-col gap-2 sm:flex-row">
+              <label htmlFor={`clar-${question.length}`} className="sr-only">
+                Câu trả lời của bạn
+              </label>
+              <input
+                id={`clar-${question.length}`}
+                value={answer}
+                onChange={(e) => setAnswer(e.target.value)}
+                disabled={disabled}
+                placeholder="Nhập câu trả lời của bạn…"
+                className="min-h-11 flex-1 rounded-md border border-line-strong bg-surface px-3 text-sm text-ink placeholder:text-muted disabled:bg-surface-2 disabled:text-muted"
+              />
+              <Button type="submit" disabled={disabled || answer.trim() === ""}>
+                {submitting ? (
+                  <>
+                    <Spinner label="Đang gửi" /> Đang gửi…
+                  </>
+                ) : (
+                  "Trả lời"
+                )}
+              </Button>
+            </form>
+          </>
+        ) : (
+          <p className="text-muted">Câu hỏi làm rõ đã được trả lời ở lượt sau hoặc đang xử lý.</p>
+        )
+      }
+    >
+      <p className="max-w-[70ch] whitespace-pre-wrap break-words">{question}</p>
+    </StatePanel>
   );
 }

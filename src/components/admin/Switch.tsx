@@ -20,7 +20,7 @@ export function Switch({
       disabled={disabled}
       onClick={onChange}
       className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
-        checked ? "bg-green-600" : "bg-zinc-300 dark:bg-zinc-700"
+        checked ? "bg-accent" : "bg-zinc-500"
       }`}
     >
       <span

@@ -1,10 +1,12 @@
 "use client";
 
+import { ShieldAlert } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { formatBytes } from "@/lib/format";
 import { getBlockedHint } from "@/lib/turn-ui";
-import type { ErrorSnapshot } from "@/types/api";
+import type { ErrorCode, ErrorSnapshot } from "@/types/api";
+import { StatePanel } from "./StatePanel";
 
 interface BlockedCardProps {
   snapshot: ErrorSnapshot;
@@ -13,8 +15,23 @@ interface BlockedCardProps {
   onAsk: (question: string) => Promise<boolean>;
 }
 
+/** Tiêu đề ngắn theo mã lỗi (chỉ trình bày; nội dung chính vẫn là `error.message` của BE). */
+function blockedTitle(code: ErrorCode): string {
+  switch (code) {
+    case "COST_LIMIT":
+      return "Truy vấn vượt ngưỡng dung lượng quét";
+    case "ACCESS_DENIED":
+      return "Câu hỏi nằm ngoài phạm vi được phép";
+    case "INVALID_REQUEST":
+      return "Chưa xác định được chỉ số cần tính";
+    default:
+      return "Câu hỏi bị chặn";
+  }
+}
+
 /**
- * `blocked` (US-15, US-16, US-17; user_journey §6): thẻ đỏ, luôn hiện `error.message`, KHÔNG có nút chạy.
+ * `blocked` (US-15, US-16, US-17; user_journey §6): biểu tượng khiên + tiêu đề ngắn + `error.message` (luôn hiện)
+ * + mục "Bạn có thể thử". KHÔNG có nút chạy.
  * - TODO(KT-03): số byte ước tính / giới hạn áp dụng chỉ hiện khi snapshot có `estimated_bytes` / `max_bytes_billed`.
  * - TODO(KT-02): gợi ý theo `error.code` (`getBlockedHint`); không bao giờ gợi ý M12–M14 hay dữ liệu cá nhân.
  * - BE #18: `INVALID_REQUEST` sau 2 vòng hỏi lại → `error.message` (kết luận BE đã hiểu) là nội dung chính, giữ xuống dòng.
@@ -35,44 +52,51 @@ export function BlockedCard({ snapshot, interactive, onAsk }: BlockedCardProps) 
   }
 
   return (
-    <div role="alert" className="flex flex-col gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-900 dark:border-red-900 dark:bg-red-950 dark:text-red-100">
-      <p className="whitespace-pre-wrap font-semibold">{snapshot.error.message}</p>
+    <StatePanel
+      role="alert"
+      tone="danger"
+      icon={<ShieldAlert className="h-5 w-5" />}
+      title={blockedTitle(snapshot.error.code)}
+      tryContent={
+        hint ? (
+          <>
+            <p>{hint.text}</p>
+            {interactive && hint.chips.length > 0 && (
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Gợi ý hỏi lại">
+                {hint.chips.map((chip) => (
+                  <Button
+                    key={chip}
+                    size="sm"
+                    variant="secondary"
+                    disabled={sendingChip !== null}
+                    onClick={() => void ask(chip)}
+                  >
+                    {sendingChip === chip ? "Đang gửi…" : chip}
+                  </Button>
+                ))}
+              </div>
+            )}
+          </>
+        ) : undefined
+      }
+    >
+      <p className="max-w-[70ch] whitespace-pre-wrap break-words">{snapshot.error.message}</p>
       {isCost && (snapshot.estimated_bytes !== undefined || snapshot.max_bytes_billed !== undefined) && (
-        <dl className="grid gap-1 sm:grid-cols-[auto_1fr] sm:gap-x-3">
+        <dl className="mt-1 grid gap-1 sm:grid-cols-[auto_1fr] sm:gap-x-3">
           {snapshot.estimated_bytes !== undefined && (
             <>
-              <dt className="text-red-800 dark:text-red-200">Ước tính quét</dt>
+              <dt className="text-muted">Ước tính quét</dt>
               <dd className="font-medium">{formatBytes(snapshot.estimated_bytes)}</dd>
             </>
           )}
           {snapshot.max_bytes_billed !== undefined && (
             <>
-              <dt className="text-red-800 dark:text-red-200">Giới hạn áp dụng cho lượt này</dt>
+              <dt className="text-muted">Giới hạn áp dụng cho lượt này</dt>
               <dd className="font-medium">{formatBytes(snapshot.max_bytes_billed)}</dd>
             </>
           )}
         </dl>
       )}
-      {hint && (
-        <div className="flex flex-col gap-2">
-          <p>{hint.text}</p>
-          {interactive && hint.chips.length > 0 && (
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Gợi ý hỏi lại">
-              {hint.chips.map((chip) => (
-                <Button
-                  key={chip}
-                  size="sm"
-                  variant="secondary"
-                  disabled={sendingChip !== null}
-                  onClick={() => void ask(chip)}
-                >
-                  {sendingChip === chip ? "Đang gửi…" : chip}
-                </Button>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-    </div>
+    </StatePanel>
   );
 }

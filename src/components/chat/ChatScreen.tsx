@@ -4,7 +4,9 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { Spinner } from "@/components/ui/Spinner";
+import { STATUS_LABEL_VI } from "@/lib/admin-ui";
 import { MOCK_SCENARIOS } from "@/lib/api/mock/scenarios";
 import { clearDraft, readDraft, registerDraftSource } from "@/lib/auth/draft";
 import { isMockMode } from "@/lib/config";
@@ -37,15 +39,15 @@ const SAMPLE_QUESTIONS: readonly SampleQuestion[] = isMockMode
 
 function EmptyState({ onPick }: { onPick: (question: string) => void }) {
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 py-6">
-      <div>
-        <h2 className="text-lg font-semibold">Bạn muốn xem số liệu gì?</h2>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+    <div className="mx-auto flex w-full max-w-[880px] flex-col gap-6 py-10">
+      <div className="flex flex-col gap-1">
+        <h2 className="text-2xl font-semibold">Bạn muốn xem số liệu gì?</h2>
+        <p className="text-sm text-muted">
           Hỏi bằng tiếng Việt. QueryPilot chỉ đọc dữ liệu, truy vấn lớn sẽ cần bạn xác nhận trước khi chạy.
         </p>
       </div>
-      <div className="flex flex-col gap-2">
-        <p className="text-xs font-semibold uppercase text-zinc-500">
+      <div className="flex flex-col gap-3">
+        <p className="text-sm font-semibold text-muted">
           {isMockMode ? "Câu hỏi mẫu của bộ mock (bấm để điền vào ô nhập)" : "Câu hỏi mẫu (bấm để điền vào ô nhập)"}
         </p>
         <ul className="grid gap-2 sm:grid-cols-2">
@@ -54,10 +56,10 @@ function EmptyState({ onPick }: { onPick: (question: string) => void }) {
               <button
                 type="button"
                 onClick={() => onPick(sample.question)}
-                className="flex h-full w-full items-start gap-2 rounded-md border border-zinc-200 bg-white px-3 py-2 text-left text-sm hover:border-blue-400 hover:bg-blue-50 dark:border-zinc-800 dark:bg-zinc-950 dark:hover:bg-blue-950"
+                className="flex h-full min-h-11 w-full items-start gap-3 rounded-lg border border-line bg-surface px-4 py-3 text-left text-sm text-ink transition-colors duration-150 hover:border-accent hover:bg-accent-soft"
               >
                 {sample.code && (
-                  <span className="shrink-0 rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-xs text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+                  <span className="mt-0.5 shrink-0 rounded border border-line bg-surface-2 px-1.5 font-mono text-xs text-muted">
                     {sample.code}
                   </span>
                 )}
@@ -82,7 +84,11 @@ function TurnList({ conversation }: { conversation: ConversationController }) {
   }, [turns.length, lastStatus]);
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 py-4">
+    <div className="mx-auto flex w-full max-w-[880px] flex-col gap-10 py-6">
+      {/* Thông báo trạng thái lượt mới nhất cho trình đọc màn hình (vùng tin nhắn mới, aria-live polite). */}
+      <p className="sr-only" aria-live="polite">
+        {lastStatus ? `Trạng thái lượt mới nhất: ${STATUS_LABEL_VI[lastStatus]}` : ""}
+      </p>
       {turns.map((turn, i) => (
         <TurnView key={turn.queryId} conversation={conversation} turn={turn} isLast={i === turns.length - 1} />
       ))}
@@ -170,9 +176,9 @@ export function ChatScreen({ userId }: { userId: string }) {
   );
 
   return (
-    <div className="flex h-[calc(100dvh-3.5rem)] min-h-0">
+    <div className="flex h-full min-h-0">
       {/* Sidebar cố định trên màn rộng */}
-      <aside className="hidden w-64 shrink-0 border-r border-zinc-200 md:flex md:flex-col dark:border-zinc-800">{sidebar}</aside>
+      <aside className="hidden min-h-0 w-72 shrink-0 overflow-y-auto border-r border-line bg-surface md:flex md:flex-col">{sidebar}</aside>
 
       {/* Ngăn kéo trên màn hẹp */}
       {drawerOpen && (
@@ -183,30 +189,34 @@ export function ChatScreen({ userId }: { userId: string }) {
             className="absolute inset-0 bg-black/40"
             onClick={() => setDrawerOpen(false)}
           />
-          <aside className="absolute inset-y-0 left-0 flex w-72 max-w-[85%] flex-col bg-white shadow-xl dark:bg-zinc-950">
+          <aside className="absolute inset-y-0 left-0 flex w-72 max-w-[85%] flex-col bg-surface shadow-xl">
             {sidebar}
           </aside>
         </div>
       )}
 
-      <section className="flex min-w-0 flex-1 flex-col">
-        <div className="flex items-center gap-2 border-b border-zinc-200 px-4 py-2 dark:border-zinc-800">
+      <section className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <div className="flex min-h-14 shrink-0 items-center gap-3 border-b border-line bg-surface px-4 py-2 md:px-6">
           <Button size="sm" variant="secondary" className="md:hidden" onClick={() => setDrawerOpen(true)}>
             Lịch sử
           </Button>
-          <h1 className="truncate text-base font-semibold" title={title}>
+          <h1 className="truncate text-lg font-semibold" title={title}>
             {title}
           </h1>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-4">
+        <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain bg-canvas px-4 md:px-6">
           {loadState === "loading" && (
-            <p className="flex items-center gap-2 py-6 text-sm text-zinc-600 dark:text-zinc-400">
-              <Spinner label="Đang tải hội thoại" /> Đang tải hội thoại…
-            </p>
+            <div className="mx-auto flex w-full max-w-[880px] flex-col gap-4 py-6" aria-busy="true">
+              <p className="flex items-center gap-2 text-sm text-muted">
+                <Spinner label="Đang tải hội thoại" /> Đang tải hội thoại…
+              </p>
+              <Skeleton className="ml-auto h-11 w-1/2" />
+              <Skeleton className="h-40" />
+            </div>
           )}
           {loadState === "error" && chatError && (
-            <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 py-6">
+            <div className="mx-auto flex w-full max-w-[880px] flex-col gap-3 py-6">
               <Alert tone="danger">{chatError.message}</Alert>
               <div className="flex flex-wrap gap-2">
                 {!chatError.notFound && routeId !== null && (
@@ -224,8 +234,8 @@ export function ChatScreen({ userId }: { userId: string }) {
           {turns.length > 0 && <TurnList conversation={conversation} />}
         </div>
 
-        <div className="border-t border-zinc-200 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-zinc-950">
-          <div className="mx-auto flex w-full max-w-3xl flex-col gap-2">
+        <div className="shrink-0 border-t border-line bg-surface px-4 py-3 md:px-6">
+          <div className="mx-auto flex w-full max-w-[880px] flex-col gap-2">
             {restored && <Alert tone="info">Đã khôi phục câu hỏi bạn đang gõ trước khi phiên hết hạn.</Alert>}
             {chatError && loadState !== "error" && <Alert tone="warning">{chatError.message}</Alert>}
             <ChatInput

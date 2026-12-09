@@ -1,15 +1,16 @@
 "use client";
 
+import { Pencil, Play, X } from "lucide-react";
 import { useState } from "react";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Spinner } from "@/components/ui/Spinner";
 import type { TurnAction } from "@/hooks/useConversation";
 import { SQL_B_REVISED } from "@/lib/api/mock/scenarios";
 import { isMockMode } from "@/lib/config";
-import { formatBytes } from "@/lib/format";
+import { formatBytes, formatMiB } from "@/lib/format";
 import { APPROVAL_HINT, APPROVAL_REASON, APPROVAL_TITLE } from "@/lib/turn-ui";
 import type { PreviewSnapshot } from "@/types/api";
+import { SqlCard } from "./SqlPreview";
 
 interface ApprovalCardProps {
   snapshot: PreviewSnapshot;
@@ -28,6 +29,72 @@ function Busy({ label }: { label: string }) {
     <>
       <Spinner label={label} /> {label}
     </>
+  );
+}
+
+const MIB = 1024 * 1024;
+/** Ngưỡng MẶC ĐỊNH (safety_and_hitl): < 50 MiB tự chạy, 50–200 MiB cần duyệt, > 200 MiB bị chặn.
+ * KT-13: snapshot chưa trả ngưỡng thật của lượt (Admin đổi được) → thanh đo ghi rõ "ngưỡng mặc định". */
+const APPROVE_MIB = 50;
+const LIMIT_MIB = 200;
+const SCALE_MIB = 250;
+
+/** Thanh đo chi phí 0 – 50 – 200 MiB với vạch số ước tính và nhãn vùng (chỉ trình bày). */
+function CostMeter({ bytes }: { bytes: number }) {
+  const mib = bytes / MIB;
+  const pos = (v: number) => `${Math.min(100, Math.max(0, (v / SCALE_MIB) * 100))}%`;
+  const zone = mib < APPROVE_MIB ? "Tự chạy" : mib <= LIMIT_MIB ? "Cần duyệt" : "Vượt ngưỡng";
+  const markerLeft = pos(mib);
+  return (
+    <figure className="flex flex-col gap-2">
+      <figcaption className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
+        <span>
+          Ước tính quét <span className="font-semibold">{formatMiB(bytes)}</span>
+          <span className="text-muted"> · vùng {zone}</span>
+        </span>
+        <span className="text-xs text-muted">Ngưỡng mặc định, Quản trị viên có thể đổi</span>
+      </figcaption>
+      <div
+        role="img"
+        aria-label={`Ước tính ${formatMiB(bytes)}, thuộc vùng ${zone}. Dưới ${APPROVE_MIB} MiB tự chạy, ${APPROVE_MIB}–${LIMIT_MIB} MiB cần duyệt, trên ${LIMIT_MIB} MiB vượt ngưỡng.`}
+        className="relative pt-7"
+      >
+        <span
+          aria-hidden
+          className="absolute top-0 -translate-x-1/2 whitespace-nowrap rounded bg-ink px-1.5 py-0.5 font-mono text-xs text-surface"
+          style={{ left: markerLeft }}
+        >
+          {formatMiB(bytes)}
+        </span>
+        <div aria-hidden className="flex h-3 overflow-hidden rounded-full border border-line-strong">
+          <span className="h-full bg-surface-2" style={{ width: pos(APPROVE_MIB) }} />
+          <span
+            className="h-full bg-warning-soft"
+            style={{ width: `calc(${pos(LIMIT_MIB)} - ${pos(APPROVE_MIB)})`, backgroundImage: "linear-gradient(0deg, var(--warning) 0 0)", backgroundSize: "100% 3px", backgroundRepeat: "no-repeat", backgroundPosition: "bottom" }}
+          />
+          <span className="h-full flex-1 bg-danger-soft" style={{ backgroundImage: "repeating-linear-gradient(135deg, var(--danger) 0 1.5px, transparent 1.5px 6px)", opacity: 0.6 }} />
+        </div>
+        <span
+          aria-hidden
+          className="absolute top-[1.375rem] h-5 w-0.5 -translate-x-1/2 rounded-full bg-ink"
+          style={{ left: markerLeft }}
+        />
+        <div aria-hidden className="relative mt-1.5 h-10 text-xs text-muted">
+          <span className="absolute left-0">0</span>
+          <span className="absolute -translate-x-1/2" style={{ left: pos(APPROVE_MIB) }}>
+            {APPROVE_MIB} MiB
+          </span>
+          <span className="absolute -translate-x-1/2" style={{ left: pos(LIMIT_MIB) }}>
+            {LIMIT_MIB} MiB
+          </span>
+          <span className="absolute left-0 top-5">Tự chạy</span>
+          <span className="absolute top-5 -translate-x-1/2" style={{ left: pos((APPROVE_MIB + LIMIT_MIB) / 2) }}>
+            Cần duyệt
+          </span>
+          <span className="absolute right-0 top-5">Vượt ngưỡng</span>
+        </div>
+      </div>
+    </figure>
   );
 }
 
@@ -62,23 +129,21 @@ export function ApprovalCard({
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-50">
-      <div className="flex flex-wrap items-center gap-2">
-        <span aria-hidden>⚠</span>
-        <p className="font-semibold">{APPROVAL_TITLE}</p>
-        <Badge tone="warning">Phiên bản SQL: {snapshot.version}</Badge>
+    <div className="flex flex-col gap-5 text-sm text-ink">
+      <div className="flex flex-col gap-1">
+        <p className="text-base font-semibold">{APPROVAL_TITLE}</p>
+        <p className="text-muted">
+          {APPROVAL_REASON} Dung lượng ước tính: {formatBytes(snapshot.estimated_bytes)}.
+        </p>
       </div>
 
-      <div className="flex flex-col gap-1">
-        <p>
-          Ước tính quét: <span className="font-semibold">{formatBytes(snapshot.estimated_bytes)}</span>
-        </p>
-        <p className="text-amber-900 dark:text-amber-100">{APPROVAL_REASON}</p>
+      <div className="rounded-lg border border-line bg-surface-2 px-4 py-3">
+        <CostMeter bytes={snapshot.estimated_bytes} />
       </div>
 
       {editing ? (
         <div className="flex flex-col gap-2">
-          <label htmlFor={`sql-${snapshot.query_id}`} className="text-xs font-medium">
+          <label htmlFor={`sql-${snapshot.query_id}`} className="text-sm font-medium">
             Sửa câu SQL (hệ thống sẽ kiểm tra lại và ước tính lại dung lượng)
           </label>
           <textarea
@@ -88,7 +153,7 @@ export function ApprovalCard({
             onChange={(e) => setDraftSql(e.target.value)}
             disabled={busy}
             spellCheck={false}
-            className="rounded-md border border-amber-300 bg-white p-3 font-mono text-xs leading-relaxed text-zinc-900 outline-none focus:ring-2 focus:ring-amber-300 dark:border-amber-800 dark:bg-zinc-900 dark:text-zinc-100"
+            className="rounded-md border border-line-strong bg-surface p-4 font-mono text-[0.9375rem] leading-6 text-ink"
           />
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             <Button disabled={busy || draftSql.trim() === ""} onClick={() => void submitRevise()}>
@@ -105,12 +170,10 @@ export function ApprovalCard({
           </div>
         </div>
       ) : (
-        <pre className="max-h-64 overflow-auto rounded-md bg-zinc-900 p-3 font-mono text-xs leading-relaxed text-zinc-100">
-          <code>{snapshot.sql}</code>
-        </pre>
+        <SqlCard sql={snapshot.sql} version={snapshot.version} estimatedBytes={snapshot.estimated_bytes} defaultExpanded />
       )}
 
-      <p>💡 {APPROVAL_HINT}</p>
+      <p className="text-muted">{APPROVAL_HINT}</p>
 
       {interactive && !editing && (
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
@@ -119,18 +182,30 @@ export function ApprovalCard({
             title={awaitingPreview ? "Đang chờ phiên bản SQL mới" : undefined}
             onClick={() => void onApprove()}
           >
-            {pending === "approve" ? <Busy label="Đang gửi…" /> : "Xác nhận chạy →"}
+            {pending === "approve" ? (
+              <Busy label="Đang gửi…" />
+            ) : (
+              <>
+                <Play aria-hidden className="h-4 w-4" /> Xác nhận chạy
+              </>
+            )}
           </Button>
           <Button variant="secondary" disabled={locked} onClick={startEdit}>
-            Sửa SQL
+            <Pencil aria-hidden className="h-4 w-4" /> Sửa SQL
           </Button>
-          <Button variant="danger" disabled={locked} onClick={() => void onCancel()}>
-            {pending === "cancel" ? <Busy label="Đang hủy…" /> : "Hủy"}
+          <Button variant="secondary" className="sm:ml-auto" disabled={locked} onClick={() => void onCancel()}>
+            {pending === "cancel" ? (
+              <Busy label="Đang hủy…" />
+            ) : (
+              <>
+                <X aria-hidden className="h-4 w-4" /> Hủy
+              </>
+            )}
           </Button>
         </div>
       )}
       {awaitingPreview && (
-        <p className="flex items-center gap-2 text-xs">
+        <p className="flex items-center gap-2 text-sm text-muted">
           <Spinner label="Đang chờ phiên bản SQL mới" /> Đang kiểm tra lại SQL đã sửa…
         </p>
       )}

@@ -1,12 +1,14 @@
 "use client";
 
+import { RotateCcw, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Spinner } from "@/components/ui/Spinner";
 import { FAILED_TITLE } from "@/lib/turn-ui";
+import { StatePanel } from "./StatePanel";
 
 /**
- * `failed` (user_journey §2): thẻ xám "Hệ thống gặp lỗi khi xử lý" + nút Hỏi lại.
+ * `failed` (user_journey §2): biểu tượng cảnh báo + "Hệ thống gặp lỗi khi xử lý" + nút Hỏi lại.
  * Hỏi lại = gửi lại đúng câu hỏi của lượt, cùng conversation_id. Không có nút chạy. Không hiện mã lỗi (NFR-04).
  */
 export function FailedCard({ interactive, onRetry }: { interactive: boolean; onRetry: () => Promise<boolean> }) {
@@ -22,22 +24,31 @@ export function FailedCard({ interactive, onRetry }: { interactive: boolean; onR
   }
 
   return (
-    <div role="alert" className="flex flex-col gap-3 rounded-lg border border-zinc-300 bg-zinc-100 p-4 text-sm dark:border-zinc-700 dark:bg-zinc-900">
-      <div>
-        <p className="font-semibold text-zinc-900 dark:text-zinc-100">{FAILED_TITLE}</p>
-        <p className="text-zinc-600 dark:text-zinc-400">Bạn có thể gửi lại câu hỏi này.</p>
-      </div>
-      {interactive && (
-        <Button variant="secondary" className="w-fit" disabled={retrying} onClick={() => void retry()}>
-          {retrying ? (
-            <>
-              <Spinner label="Đang gửi" /> Đang gửi…
-            </>
-          ) : (
-            "Hỏi lại"
+    <StatePanel
+      role="alert"
+      tone="danger"
+      icon={<TriangleAlert className="h-5 w-5" />}
+      title={FAILED_TITLE}
+      tryContent={
+        <>
+          <p>Gửi lại câu hỏi này. Nếu vẫn lỗi, hãy thử lại sau ít phút.</p>
+          {interactive && (
+            <Button variant="secondary" className="w-fit" disabled={retrying} onClick={() => void retry()}>
+              {retrying ? (
+                <>
+                  <Spinner label="Đang gửi" /> Đang gửi…
+                </>
+              ) : (
+                <>
+                  <RotateCcw aria-hidden className="h-4 w-4" /> Hỏi lại
+                </>
+              )}
+            </Button>
           )}
-        </Button>
-      )}
-    </div>
+        </>
+      }
+    >
+      <p className="text-muted">Dịch vụ không hoàn tất được lượt hỏi này. Dữ liệu của bạn không bị thay đổi.</p>
+    </StatePanel>
   );
 }
