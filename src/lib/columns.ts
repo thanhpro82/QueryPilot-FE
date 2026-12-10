@@ -95,7 +95,24 @@ export function getColumnLabel(column: string): string {
   return KPI_COLUMNS[column]?.label ?? DIMENSION_LABELS[column] ?? column;
 }
 
-/** Xác định loại cột: KPI đã biết (glossary) → hậu tố `_pct` (dấu hiệu bổ sung) → dữ liệu là số → chữ. */
+/**
+ * Cột mã/kỳ: dữ liệu là số nhưng KHÔNG phải số lượng (BUG-05, issue BE #36) — mã ID, năm, tháng YYYYMM.
+ * Hiển thị nguyên văn (không dấu phẩy hàng nghìn: 2025 chứ không phải 2,025) và không cộng dồn.
+ */
+const CODE_COLUMN = /(^|_)(id|year|nam|ym|yyyymm)$/i;
+/** Cột tên "tháng" mà giá trị là số dạng YYYYMM (vd 202507). */
+const MONTH_COLUMN = /(^|_)(month|thang)$/i;
+const YYYYMM = /^\d{4}(0[1-9]|1[0-2])$/;
+
+export function isCodeColumn(column: string, sample?: CellValue): boolean {
+  if (CODE_COLUMN.test(column)) return true;
+  return MONTH_COLUMN.test(column) && sample !== null && sample !== undefined && YYYYMM.test(String(sample));
+}
+
+/**
+ * Xác định loại cột: KPI đã biết (glossary) → hậu tố `_pct` (dấu hiệu bổ sung) → cột mã/kỳ (chữ)
+ * → dữ liệu là số → chữ.
+ */
 export function getColumnKind(
   column: string,
   rows: readonly Record<string, CellValue>[] = [],
@@ -104,6 +121,7 @@ export function getColumnKind(
   if (kpi) return kpi.kind;
   if (column.endsWith("_pct")) return "pct";
   const sample = rows.find((r) => r[column] !== null && r[column] !== undefined)?.[column];
+  if (isCodeColumn(column, sample)) return "text";
   if (typeof sample === "number") return "number";
   return "text";
 }
@@ -130,6 +148,14 @@ export function formatCell(value: CellValue | undefined, kind: ColumnKind): stri
     default:
       return String(value);
   }
+}
+
+/**
+ * Mỗi dòng có giá trị riêng ở cột này (dùng được làm trục X / nhãn kỳ). BUG-04 (issue BE #36): BE chọn
+ * cột `year` cho chuỗi theo tháng → 12 dòng cùng "2025" → biểu đồ và nhãn "Cao nhất" vô nghĩa.
+ */
+export function hasDistinctValues(rows: readonly Record<string, CellValue>[], column: string): boolean {
+  return new Set(rows.map((r) => String(r[column] ?? ""))).size === rows.length;
 }
 
 /** Giá trị số cho biểu đồ Recharts (chuỗi Decimal → number; không chuyển được → null). */

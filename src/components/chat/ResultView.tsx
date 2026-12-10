@@ -2,7 +2,14 @@
 
 import { ChartColumn, Lightbulb, Minus, Table2, TrendingDown, TrendingUp } from "lucide-react";
 import { useId, useMemo } from "react";
-import { formatCell, getColumnKind, getColumnLabel, toChartNumber, type ColumnKind } from "@/lib/columns";
+import {
+  formatCell,
+  getColumnKind,
+  getColumnLabel,
+  hasDistinctValues,
+  toChartNumber,
+  type ColumnKind,
+} from "@/lib/columns";
 import { EMPTY_RESULT_TEXT } from "@/lib/turn-ui";
 import type { CompletedSnapshot, FeedbackRating, QueryResult } from "@/types/api";
 import { AnswerSection } from "./AnswerSection";
@@ -39,8 +46,8 @@ interface Stat {
   delta?: Delta;
 }
 
-/** Nhãn kỳ dạng thời gian: năm, năm-tháng, năm-tháng-ngày (ISO), hoặc số năm. */
-const TIME_LABEL = /^\d{4}(-\d{2}(-\d{2})?)?([T ].*)?$/;
+/** Nhãn kỳ dạng thời gian: năm, năm-tháng, năm-tháng-ngày (ISO), số năm, hoặc YYYYMM (202507). */
+const TIME_LABEL = /^\d{4}((0[1-9]|1[0-2])|-\d{2}(-\d{2})?)?([T ].*)?$/;
 
 /**
  * Chuỗi theo thời gian, xếp TĂNG DẦN (kỳ cuối là kỳ gần nhất) — chỉ khi đó mới so sánh kỳ cuối với kỳ trước.
@@ -86,7 +93,10 @@ function summarize(result: QueryResult): Stat[] | null {
       : columns.find((c) => SUMMABLE.includes(kinds.get(c) ?? "text"));
   if (!main) return null;
   const kind = kinds.get(main) ?? "number";
-  const dim = result.chart_spec?.x ?? columns.find((c) => kinds.get(c) === "text");
+  // Cột nhãn: trục X nếu mỗi dòng một giá trị; không thì cột chữ đầu tiên như vậy (BUG-04: x = `year` lặp).
+  const dim = [result.chart_spec?.x, ...columns.filter((c) => kinds.get(c) === "text")].find(
+    (c): c is string => !!c && columns.includes(c) && hasDistinctValues(rows, c),
+  );
 
   let maxIndex = -1;
   let maxValue = Number.NEGATIVE_INFINITY;
