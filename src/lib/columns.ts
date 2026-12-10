@@ -11,7 +11,8 @@
 import type { CellValue } from "@/types/api";
 import { formatNumber, formatPct, formatUSD, toNumber } from "./format";
 
-export type ColumnKind = "money" | "pct" | "number" | "text";
+/** `period`: kỳ tháng YYYYMM, hiển thị "MM/YYYY" (BUG-05). */
+export type ColumnKind = "money" | "pct" | "number" | "period" | "text";
 
 interface KpiColumn {
   /** Mã chỉ số trong business_glossary.md. */
@@ -97,21 +98,36 @@ export function getColumnLabel(column: string): string {
 
 /**
  * Cột mã/kỳ: dữ liệu là số nhưng KHÔNG phải số lượng (BUG-05, issue BE #36) — mã ID, năm, tháng YYYYMM.
- * Hiển thị nguyên văn (không dấu phẩy hàng nghìn: 2025 chứ không phải 2,025) và không cộng dồn.
+ * Không dấu phẩy hàng nghìn (2025 chứ không phải 2,025) và không cộng dồn.
  */
-const CODE_COLUMN = /(^|_)(id|year|nam|ym|yyyymm)$/i;
-/** Cột tên "tháng" mà giá trị là số dạng YYYYMM (vd 202507). */
+const CODE_COLUMN = /(^|_)(id|year|nam)$/i;
+/** Cột kỳ tháng dạng YYYYMM (khóa phân vùng `created_ym`): 202507 → "07/2025". */
+const PERIOD_COLUMN = /(^|_)(ym|yyyymm)$/i;
+/** Cột tên "tháng" mà giá trị là số dạng YYYYMM (vd 202507) → cũng là kỳ tháng. */
 const MONTH_COLUMN = /(^|_)(month|thang)$/i;
-const YYYYMM = /^\d{4}(0[1-9]|1[0-2])$/;
+const YYYYMM = /^(\d{4})(0[1-9]|1[0-2])$/;
 
-export function isCodeColumn(column: string, sample?: CellValue): boolean {
-  if (CODE_COLUMN.test(column)) return true;
+function isPeriodColumn(column: string, sample?: CellValue): boolean {
+  if (PERIOD_COLUMN.test(column)) return true;
   return MONTH_COLUMN.test(column) && sample !== null && sample !== undefined && YYYYMM.test(String(sample));
 }
 
+/** 202507 → "07/2025"; giá trị không đúng dạng YYYYMM → nguyên văn. */
+export function formatPeriod(value: CellValue | undefined): string {
+  if (value === null || value === undefined) return "—";
+  const m = YYYYMM.exec(String(value).trim());
+  return m ? `${m[2]}/${m[1]}` : String(value);
+}
+
+/** Nhãn hiển thị cho giá trị ở cột chiều (trục X, ghi chú dải chỉ số): kỳ tháng → "07/2025". */
+export function formatLabel(value: CellValue | undefined, kind: ColumnKind): string {
+  if (value === null || value === undefined) return "—";
+  return kind === "period" ? formatPeriod(value) : String(value);
+}
+
 /**
- * Xác định loại cột: KPI đã biết (glossary) → hậu tố `_pct` (dấu hiệu bổ sung) → cột mã/kỳ (chữ)
- * → dữ liệu là số → chữ.
+ * Xác định loại cột: KPI đã biết (glossary) → hậu tố `_pct` (dấu hiệu bổ sung) → kỳ tháng YYYYMM
+ * → cột mã ID/năm (chữ) → dữ liệu là số → chữ.
  */
 export function getColumnKind(
   column: string,
@@ -121,7 +137,8 @@ export function getColumnKind(
   if (kpi) return kpi.kind;
   if (column.endsWith("_pct")) return "pct";
   const sample = rows.find((r) => r[column] !== null && r[column] !== undefined)?.[column];
-  if (isCodeColumn(column, sample)) return "text";
+  if (isPeriodColumn(column, sample)) return "period";
+  if (CODE_COLUMN.test(column)) return "text";
   if (typeof sample === "number") return "number";
   return "text";
 }
@@ -145,6 +162,8 @@ export function formatCell(value: CellValue | undefined, kind: ColumnKind): stri
       return formatPct(value);
     case "number":
       return formatNumber(value);
+    case "period":
+      return formatPeriod(value);
     default:
       return String(value);
   }
@@ -166,5 +185,5 @@ export function toChartNumber(value: CellValue | undefined): number | null {
 
 /** Căn phải cho cột số. */
 export function isNumericKind(kind: ColumnKind): boolean {
-  return kind !== "text";
+  return kind !== "text" && kind !== "period";
 }

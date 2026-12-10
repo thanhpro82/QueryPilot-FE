@@ -13,7 +13,14 @@ import {
   YAxis,
 } from "recharts";
 import { useResolvedTheme } from "@/components/theme/useResolvedTheme";
-import { formatCell, getColumnKind, getColumnLabel, hasDistinctValues, toChartNumber } from "@/lib/columns";
+import {
+  formatCell,
+  formatLabel,
+  getColumnKind,
+  getColumnLabel,
+  hasDistinctValues,
+  toChartNumber,
+} from "@/lib/columns";
 import type { ChartSpec, QueryResult } from "@/types/api";
 
 /**
@@ -67,10 +74,11 @@ export function ResultChart({ result }: { result: QueryResult & { chart_spec: Ch
   const colors = CHART_COLORS[theme];
   const { type, x, y } = result.chart_spec;
   const yKind = getColumnKind(y, result.rows);
+  const xKind = getColumnKind(x, result.rows);
   const xLabel = getColumnLabel(x);
   const yLabel = getColumnLabel(y);
   const data: Point[] = result.rows.map((row) => ({
-    x: row[x] === null || row[x] === undefined ? "—" : String(row[x]),
+    x: formatLabel(row[x], xKind),
     y: toChartNumber(row[y]),
   }));
   const horizontal = type === "bar" && data.length >= HORIZONTAL_MIN;

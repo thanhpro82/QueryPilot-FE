@@ -4,6 +4,7 @@ import { ChartColumn, Lightbulb, Minus, Table2, TrendingDown, TrendingUp } from 
 import { useId, useMemo } from "react";
 import {
   formatCell,
+  formatLabel,
   getColumnKind,
   getColumnLabel,
   hasDistinctValues,
@@ -94,7 +95,7 @@ function summarize(result: QueryResult): Stat[] | null {
   if (!main) return null;
   const kind = kinds.get(main) ?? "number";
   // Cột nhãn: trục X nếu mỗi dòng một giá trị; không thì cột chữ đầu tiên như vậy (BUG-04: x = `year` lặp).
-  const dim = [result.chart_spec?.x, ...columns.filter((c) => kinds.get(c) === "text")].find(
+  const dim = [result.chart_spec?.x, ...columns.filter((c) => kinds.get(c) === "text" || kinds.get(c) === "period")].find(
     (c): c is string => !!c && columns.includes(c) && hasDistinctValues(rows, c),
   );
 
@@ -113,12 +114,13 @@ function summarize(result: QueryResult): Stat[] | null {
   if (maxIndex < 0) return null;
   const mainLabel = getColumnLabel(main);
   const top = dim ? rows[maxIndex][dim] : null;
+  const dimKind = (dim && kinds.get(dim)) || "text";
   const stats: Stat[] = [
     { label: `Tổng · ${mainLabel}`, value: formatCell(Math.round(total * 100) / 100, kind) },
     {
       label: `Cao nhất · ${mainLabel}`,
       value: formatCell(maxValue, kind),
-      note: top === null || top === undefined ? undefined : String(top),
+      note: top === null || top === undefined ? undefined : formatLabel(top, dimKind),
     },
   ];
 
@@ -129,7 +131,7 @@ function summarize(result: QueryResult): Stat[] | null {
     stats.push({
       label: `Kỳ gần nhất · ${mainLabel}`,
       value: formatCell(last, kind),
-      note: String(rows[rows.length - 1][dim]),
+      note: formatLabel(rows[rows.length - 1][dim], dimKind),
       delta: compareLast(last, prev, kind) ?? undefined,
     });
   } else {
