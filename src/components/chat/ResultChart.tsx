@@ -13,17 +13,28 @@ import {
   YAxis,
 } from "recharts";
 import { useResolvedTheme } from "@/components/theme/useResolvedTheme";
-import { formatCell, getColumnKind, getColumnLabel, toChartNumber } from "@/lib/columns";
+import {
+  formatCell,
+  formatLabel,
+  getColumnKind,
+  getColumnLabel,
+  hasDistinctValues,
+  toChartNumber,
+} from "@/lib/columns";
 import type { ChartSpec, QueryResult } from "@/types/api";
 
-/** Có vẽ biểu đồ không (US-08 AC3): cần chart_spec, ≥ 2 dòng và x, y trỏ đến cột có thật. */
+/**
+ * Có vẽ biểu đồ không (US-08 AC3): cần chart_spec, ≥ 2 dòng, x, y trỏ đến cột có thật và mỗi dòng
+ * có nhãn trục X riêng (BUG-04: trục X lặp "2025" → chỉ hiện bảng, không vẽ biểu đồ gây hiểu sai).
+ */
 export function shouldDrawChart(result: QueryResult): result is QueryResult & { chart_spec: ChartSpec } {
   const spec = result.chart_spec;
   return (
     spec !== null &&
     result.rows.length > 1 &&
     result.columns.includes(spec.x) &&
-    result.columns.includes(spec.y)
+    result.columns.includes(spec.y) &&
+    hasDistinctValues(result.rows, spec.x)
   );
 }
 
@@ -63,10 +74,11 @@ export function ResultChart({ result }: { result: QueryResult & { chart_spec: Ch
   const colors = CHART_COLORS[theme];
   const { type, x, y } = result.chart_spec;
   const yKind = getColumnKind(y, result.rows);
+  const xKind = getColumnKind(x, result.rows);
   const xLabel = getColumnLabel(x);
   const yLabel = getColumnLabel(y);
   const data: Point[] = result.rows.map((row) => ({
-    x: row[x] === null || row[x] === undefined ? "—" : String(row[x]),
+    x: formatLabel(row[x], xKind),
     y: toChartNumber(row[y]),
   }));
   const horizontal = type === "bar" && data.length >= HORIZONTAL_MIN;

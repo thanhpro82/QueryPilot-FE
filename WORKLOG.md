@@ -52,3 +52,9 @@
 | Thành viên | Công việc thực hiện | Trạng thái | Đầu ra / Bằng chứng | Thời lượng |
 | :--- | :--- | :--- | :--- | :--- |
 | Lê Thị Ngọc Hân | [#1](https://github.com/thanhpro82/QueryPilot-FE/issues/1) Đổi giao diện theo mockup 09/12 (chỉ FE, không đổi API): bảng màu sáng + tối navy, màn trống "Chào bạn" với thẻ gợi ý có biểu tượng đặt trên ô nhập, ô nhập dạng thẻ, sidebar có tìm hội thoại + thẻ chỉ đọc, dải chỉ số có ▲/▼ so với kỳ trước, biểu đồ vùng, trang đăng nhập navy; báo rõ khi máy chủ chưa hỗ trợ API (404); spec `2026-12-09-ui-restyle-mockup-design.md` | 🔍 Ready for review | Nhánh `feat/ui-restyle-mockup` | 2h |
+
+## 2026-12-10 (Sprint 1: QA E2E - issue BE #36)
+
+| Thành viên | Công việc thực hiện | Trạng thái | Đầu ra / Bằng chứng | Thời lượng |
+| :--- | :--- | :--- | :--- | :--- |
+| Lê Thị Ngọc Hân | [BE #36](https://github.com/thanhpro82/QueryPilot-BE/issues/36) BUG-05: cột mã ID, năm, tháng YYYYMM (`*_id`, `year`, `nam`, `*_ym`, `month` = 202507) hiển thị nguyên văn, không chèn dấu phẩy hàng nghìn và không bị cộng vào dải chỉ số; kỳ tháng YYYYMM hiển thị dạng `07/2025` (bảng, trục X, dải chỉ số); BUG-04 (phần FE): không vẽ biểu đồ khi trục X lặp giá trị (vd 12 dòng cùng "2025"), dải chỉ số chọn cột nhãn có giá trị riêng; nhận YYYYMM là kỳ thời gian | 🔍 Ready for review | Nhánh `fix/bug-05-number-format` | 1h |

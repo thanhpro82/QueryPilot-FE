@@ -36,3 +36,5 @@
 - `2026-12-09 17:16` · `0944b1d` (`feat/fe-ui-refresh`) **nghan** — docs(worklog): ghi PR làm mới giao diện · *1 file(s)*
 - `2026-12-09 23:38` · `e9845f3` (`feat/ui-restyle-mockup`) **nghan** — fix(fe): báo rõ khi máy chủ chưa hỗ trợ API (404), bỏ chữ Quản trị trên thanh điều hướng · *3 file(s)*
 - `2026-12-09 23:47` · `00e4059` (`feat/ui-restyle-mockup`) **nghan** — feat(fe): đổi giao diện theo mockup 09/12 (sáng + tối navy, màn trống, thẻ kết quả, đăng nhập) · *13 file(s)*
+- `2026-12-10 08:18` · `3f1455b` (`fix/bug-05-number-format`) **nghan** — fix(fe): không chèn dấu phẩy cho cột mã/năm/YYYYMM, bỏ biểu đồ khi trục X lặp (BUG-05, BUG-04 issue BE #36) · *4 file(s)*
+- `2026-12-10 08:33` · `4c95cb0` (`fix/bug-05-number-format`) **nghan** — fix(fe): hiển thị kỳ tháng YYYYMM dạng 07/2025 (BUG-05 issue BE #36) · *4 file(s)*
