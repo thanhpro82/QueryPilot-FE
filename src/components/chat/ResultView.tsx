@@ -1,6 +1,6 @@
 "use client";
 
-import { ChartColumn, Lightbulb, Table2 } from "lucide-react";
+import { ChartColumn, Lightbulb, Minus, Table2, TrendingDown, TrendingUp } from "lucide-react";
 import { useId, useMemo } from "react";
 import { formatCell, getColumnKind, getColumnLabel, toChartNumber, type ColumnKind } from "@/lib/columns";
 import { EMPTY_RESULT_TEXT } from "@/lib/turn-ui";
@@ -27,10 +27,45 @@ function splitInsight(insight: string): { main: string; assumption: string | nul
   return { main: insight.slice(0, at).trim(), assumption: insight.slice(at).trim() };
 }
 
+interface Delta {
+  dir: "up" | "down" | "flat";
+  text: string;
+}
+
 interface Stat {
   label: string;
   value: string;
   note?: string;
+  delta?: Delta;
+}
+
+/** Nhãn kỳ dạng thời gian: năm, năm-tháng, năm-tháng-ngày (ISO), hoặc số năm. */
+const TIME_LABEL = /^\d{4}(-\d{2}(-\d{2})?)?([T ].*)?$/;
+
+/**
+ * Chuỗi theo thời gian, xếp TĂNG DẦN (kỳ cuối là kỳ gần nhất) — chỉ khi đó mới so sánh kỳ cuối với kỳ trước.
+ * Nhãn không phải dạng thời gian hoặc thứ tự khác → không so sánh (tránh hiện % sai).
+ */
+function isAscendingTime(values: readonly unknown[]): boolean {
+  if (values.length < 2) return false;
+  const labels = values.map((v) => (v === null || v === undefined ? "" : String(v).trim()));
+  if (!labels.every((l) => TIME_LABEL.test(l))) return false;
+  return labels.every((l, i) => i === 0 || labels[i - 1] < l);
+}
+
+const pctFormatter = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+
+/** So sánh kỳ cuối với kỳ liền trước. Cột tỷ lệ (%) → chênh lệch điểm %; cột khác → % thay đổi. */
+function compareLast(last: number, prev: number, kind: ColumnKind): Delta | null {
+  const diff = last - prev;
+  if (kind === "pct") {
+    const dir = diff > 0 ? "up" : diff < 0 ? "down" : "flat";
+    return { dir, text: `${pctFormatter.format(Math.abs(diff))} điểm % so với kỳ trước` };
+  }
+  if (prev === 0) return null;
+  const change = (diff / Math.abs(prev)) * 100;
+  const dir = change > 0.05 ? "up" : change < -0.05 ? "down" : "flat";
+  return { dir, text: `${pctFormatter.format(Math.abs(change))}% so với kỳ trước` };
 }
 
 const SUMMABLE: readonly ColumnKind[] = ["money", "number"];
@@ -68,16 +103,36 @@ function summarize(result: QueryResult): Stat[] | null {
   if (maxIndex < 0) return null;
   const mainLabel = getColumnLabel(main);
   const top = dim ? rows[maxIndex][dim] : null;
-  return [
+  const stats: Stat[] = [
+    { label: `Tổng · ${mainLabel}`, value: formatCell(Math.round(total * 100) / 100, kind) },
     {
       label: `Cao nhất · ${mainLabel}`,
       value: formatCell(maxValue, kind),
       note: top === null || top === undefined ? undefined : String(top),
     },
-    { label: `Tổng · ${mainLabel}`, value: formatCell(Math.round(total * 100) / 100, kind) },
-    { label: "Số dòng", value: rows.length.toLocaleString("vi-VN") },
   ];
+
+  // Ô thứ ba: kỳ gần nhất + so với kỳ trước (chuỗi thời gian tăng dần); còn lại: số dòng.
+  const last = toChartNumber(rows[rows.length - 1][main]);
+  const prev = toChartNumber(rows[rows.length - 2][main]);
+  if (dim && last !== null && prev !== null && isAscendingTime(rows.map((r) => r[dim]))) {
+    stats.push({
+      label: `Kỳ gần nhất · ${mainLabel}`,
+      value: formatCell(last, kind),
+      note: String(rows[rows.length - 1][dim]),
+      delta: compareLast(last, prev, kind) ?? undefined,
+    });
+  } else {
+    stats.push({ label: "Số dòng", value: rows.length.toLocaleString("vi-VN") });
+  }
+  return stats;
 }
+
+const DELTA_STYLE: Record<Delta["dir"], { className: string; Icon: typeof TrendingUp; word: string }> = {
+  up: { className: "text-success", Icon: TrendingUp, word: "Tăng" },
+  down: { className: "text-danger", Icon: TrendingDown, word: "Giảm" },
+  flat: { className: "text-muted", Icon: Minus, word: "Không đổi" },
+};
 
 /**
  * Kết quả `completed` (user_journey §3, US-07 → US-10): Nhận định → dải chỉ số → Biểu đồ → Bảng dữ liệu →
@@ -95,7 +150,10 @@ export function ResultView({ snapshot, rating, feedbackPending, feedbackError, o
   return (
     <div className="flex flex-col gap-5">
       {insight && (
-        <section aria-labelledby={`${uid}-insight`} className="flex gap-3 border-l-4 border-accent pl-4">
+        <section
+          aria-labelledby={`${uid}-insight`}
+          className="flex gap-3 rounded-xl border border-accent/20 bg-accent-soft/60 px-4 py-3.5"
+        >
           <Lightbulb aria-hidden className="mt-1 h-5 w-5 shrink-0 text-accent-link" />
           <div className="flex min-w-0 flex-col gap-1.5">
             <h3 id={`${uid}-insight`} className="text-sm font-semibold text-muted">
@@ -111,19 +169,32 @@ export function ResultView({ snapshot, rating, feedbackPending, feedbackError, o
 
       {!empty && stats && (
         <dl className="grid gap-3 sm:grid-cols-3">
-          {stats.map((s) => (
-            <div key={s.label} className="flex min-w-0 flex-col gap-0.5 rounded-lg border border-line bg-surface-2 px-4 py-3">
-              <dt className="truncate text-xs text-muted" title={s.label}>
-                {s.label}
-              </dt>
-              <dd className="font-mono text-xl font-medium tabular-nums text-ink">{s.value}</dd>
-              {s.note && (
-                <dd className="truncate text-xs text-muted" title={s.note}>
-                  {s.note}
-                </dd>
-              )}
-            </div>
-          ))}
+          {stats.map((s) => {
+            const delta = s.delta ? DELTA_STYLE[s.delta.dir] : null;
+            return (
+              <div
+                key={s.label}
+                className="flex min-w-0 flex-col gap-1 rounded-xl border border-line bg-surface px-4 py-3.5 shadow-card"
+              >
+                <dt className="line-clamp-2 text-xs font-medium text-muted" title={s.label}>
+                  {s.label}
+                </dt>
+                <dd className="text-2xl font-bold tracking-tight tabular-nums text-ink">{s.value}</dd>
+                {s.delta && delta && (
+                  <dd className={`flex items-center gap-1 text-xs font-semibold ${delta.className}`}>
+                    <delta.Icon aria-hidden className="h-3.5 w-3.5 shrink-0" />
+                    <span className="sr-only">{delta.word} </span>
+                    <span className="truncate">{s.delta.text}</span>
+                  </dd>
+                )}
+                {s.note && (
+                  <dd className="truncate text-xs text-muted" title={s.note}>
+                    {s.note}
+                  </dd>
+                )}
+              </div>
+            );
+          })}
         </dl>
       )}
 

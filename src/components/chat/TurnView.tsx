@@ -121,11 +121,11 @@ export function TurnView({ conversation, turn, isLast }: TurnViewProps) {
   return (
     <article className="flex flex-col gap-3" aria-label={`Lượt hỏi: ${snapshot.question}`}>
       <div className="flex justify-end">
-        <p className="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-accent px-4 py-2.5 text-sm text-on-accent">
+        <p className="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-accent px-4 py-2.5 text-sm text-on-accent shadow-[0_6px_16px_rgba(37,99,235,0.2)]">
           {snapshot.question}
         </p>
       </div>
-      <div className="flex min-w-0 flex-col gap-5 rounded-xl border border-line bg-surface p-5 xl:p-6">
+      <div className="qp-rise flex min-w-0 flex-col gap-5 rounded-2xl border border-line bg-surface p-5 shadow-card xl:p-6">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <StatusBadge status={snapshot.status} />
           {meta.map((m) => (

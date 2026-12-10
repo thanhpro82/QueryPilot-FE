@@ -28,7 +28,8 @@ const ADMIN_ITEMS: readonly NavItem[] = [
 const DEV_ITEMS: readonly NavItem[] = [{ href: "/dev/mocks", label: "Bộ mock (dev)" }];
 
 /**
- * Mục đang chọn: nền màu nhấn nhạt + chữ đậm + vạch dưới 3px (không chỉ dựa vào màu), aria-current="page".
+ * Mục đang chọn (mockup 09/12): viên thuốc nền màu nhấn đặc + chữ trắng đậm, aria-current="page".
+ * Khác mục thường cả về nền lẫn độ đậm chữ (không chỉ dựa vào màu).
  */
 function NavLink({ item, active, onClick }: { item: NavItem; active: boolean; onClick: () => void }) {
   return (
@@ -36,9 +37,9 @@ function NavLink({ item, active, onClick }: { item: NavItem; active: boolean; on
       href={item.href}
       onClick={onClick}
       aria-current={active ? "page" : undefined}
-      className={`relative inline-flex min-h-10 items-center whitespace-nowrap rounded-md px-3 text-sm transition-colors duration-150 ${
+      className={`inline-flex min-h-10 items-center whitespace-nowrap rounded-full px-4 text-sm transition-colors duration-150 ${
         active
-          ? "bg-accent-soft font-semibold text-accent-text after:absolute after:inset-x-3 after:-bottom-[13px] after:h-[3px] after:rounded-full after:bg-accent max-md:after:hidden"
+          ? "bg-accent font-semibold text-on-accent shadow-[0_4px_12px_rgba(37,99,235,0.25)]"
           : "font-medium text-ink hover:bg-surface-2"
       }`}
     >
@@ -71,11 +72,15 @@ function RoleBadge({ admin }: { admin: boolean }) {
 
 function Wordmark() {
   return (
-    <Link href="/chat" className="flex shrink-0 items-center gap-2 rounded-md text-lg font-semibold tracking-tight">
-      <svg viewBox="0 0 24 24" aria-hidden className="h-6 w-6 text-accent">
-        <rect x="2" y="2" width="20" height="20" rx="5" fill="currentColor" />
-        <path d="M7 16V11M12 16V8M17 16v-3" stroke="var(--on-accent)" strokeWidth="2.2" strokeLinecap="round" />
-      </svg>
+    <Link href="/chat" className="flex shrink-0 items-center gap-2.5 rounded-md text-lg font-bold tracking-tight">
+      <span
+        aria-hidden
+        className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] bg-gradient-to-br from-[#2563eb] to-[#4f46e5] shadow-[0_4px_12px_rgba(37,99,235,0.3)]"
+      >
+        <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none">
+          <path d="M7 17V12M12 17V8M17 17v-4" stroke="#ffffff" strokeWidth="2.4" strokeLinecap="round" />
+        </svg>
+      </span>
       QueryPilot
     </Link>
   );
@@ -103,12 +108,10 @@ export function AppNav({ me }: { me: Me }) {
       {isAdmin && (
         <div
           role="group"
-          aria-labelledby="nav-admin-label"
-          className="flex flex-col gap-1 md:flex-row md:items-center md:gap-1 md:border-l md:border-line md:pl-3"
+          // Không hiện chữ "Quản trị" (dễ bị nhầm là nút); trình đọc màn hình vẫn đọc tên nhóm qua aria-label.
+          aria-label="Quản trị"
+          className="flex flex-col gap-1 md:flex-row md:items-center md:gap-1.5 md:border-l md:border-line md:pl-3"
         >
-          <span id="nav-admin-label" className="px-3 pt-2 text-xs font-semibold text-muted md:px-1 md:pt-0">
-            Quản trị
-          </span>
           {ADMIN_ITEMS.map((item) => (
             <NavLink key={item.href} item={item} active={isActive(item.href)} onClick={close} />
           ))}
@@ -129,7 +132,7 @@ export function AppNav({ me }: { me: Me }) {
       {/* Cùng lề px-4 / md:px-6 với sidebar và nội dung bên dưới (không dùng max-w riêng cho thanh điều hướng). */}
       <div className="flex min-h-16 w-full items-center gap-4 px-4 md:px-6">
         <Wordmark />
-        <nav aria-label="Điều hướng chính" className="hidden min-w-0 flex-1 items-center gap-1 md:ml-2 md:flex">
+        <nav aria-label="Điều hướng chính" className="hidden min-w-0 flex-1 items-center gap-1.5 md:ml-4 md:flex">
           {links}
         </nav>
         <div className="ml-auto hidden shrink-0 items-center md:flex">

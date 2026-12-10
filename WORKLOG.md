@@ -46,3 +46,9 @@
 
 ## 2026-12-08 (Sprint 1: FE #1 - Chỉnh sửa sáng tối)
 | Lê Thị Ngọc Hân | [#1](https://github.com/thanhpro82/QueryPilot-FE/issues/1) Làm mới giao diện theo góp ý mentor: theme sáng/tối, font Be Vietnam Pro, cỡ chữ ≥16px; bố cục /chat, thẻ kết quả có tiến trình 5 bước, biểu đồ ngang, thẻ SQL, thước chi phí ở thẻ duyệt, menu tài khoản; sửa lỗi 2 thanh cuộn. Thêm `lucide-react` | 🔍 Ready for review | [PR #11](https://github.com/thanhpro82/QueryPilot-FE/pull/11) | 6h |
+
+## 2026-12-09 (Sprint 1: FE #1 - Giao diện theo mockup)
+
+| Thành viên | Công việc thực hiện | Trạng thái | Đầu ra / Bằng chứng | Thời lượng |
+| :--- | :--- | :--- | :--- | :--- |
+| Lê Thị Ngọc Hân | [#1](https://github.com/thanhpro82/QueryPilot-FE/issues/1) Đổi giao diện theo mockup 09/12 (chỉ FE, không đổi API): bảng màu sáng + tối navy, màn trống "Chào bạn" với thẻ gợi ý có biểu tượng đặt trên ô nhập, ô nhập dạng thẻ, sidebar có tìm hội thoại + thẻ chỉ đọc, dải chỉ số có ▲/▼ so với kỳ trước, biểu đồ vùng, trang đăng nhập navy; báo rõ khi máy chủ chưa hỗ trợ API (404); spec `2026-12-09-ui-restyle-mockup-design.md` | 🔍 Ready for review | Nhánh `feat/ui-restyle-mockup` | 2h |

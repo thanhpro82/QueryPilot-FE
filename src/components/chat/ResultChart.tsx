@@ -1,11 +1,12 @@
 "use client";
 
+import { useId } from "react";
 import {
+  Area,
+  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
-  Line,
-  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -30,8 +31,8 @@ const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFra
 
 /** Màu theo chế độ sáng/tối (Recharts cần mã màu cụ thể cho SVG). */
 const CHART_COLORS = {
-  light: { series: "#2563eb", axis: "#52525b", grid: "#e4e4e7", cursor: "rgba(37,99,235,0.08)" },
-  dark: { series: "#3b82f6", axis: "#a1a1aa", grid: "#27272a", cursor: "rgba(96,165,250,0.12)" },
+  light: { series: "#2563eb", axis: "#5b6478", grid: "#e4e7ef", cursor: "rgba(37,99,235,0.08)", dotRing: "#ffffff" },
+  dark: { series: "#60a5fa", axis: "#9aa4bd", grid: "#26304a", cursor: "rgba(141,184,255,0.12)", dotRing: "#121a2e" },
 } as const;
 
 /** Cỡ chữ nhãn trục (≥ 13px, không xoay). */
@@ -58,6 +59,7 @@ function truncate(label: string): string {
  */
 export function ResultChart({ result }: { result: QueryResult & { chart_spec: ChartSpec } }) {
   const theme = useResolvedTheme();
+  const gradientId = `qp-area-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const colors = CHART_COLORS[theme];
   const { type, x, y } = result.chart_spec;
   const yKind = getColumnKind(y, result.rows);
@@ -80,14 +82,15 @@ export function ResultChart({ result }: { result: QueryResult & { chart_spec: Ch
       labelFormatter={(label) => `${xLabel}: ${String(label)}`}
       contentStyle={{
         fontSize: 14,
-        borderRadius: 6,
+        borderRadius: 10,
         background: "var(--surface)",
         border: "1px solid var(--line)",
+        boxShadow: "var(--elev-raised)",
         color: "var(--ink)",
       }}
       labelStyle={{ color: "var(--ink)", fontWeight: 600 }}
       itemStyle={{ color: "var(--ink)" }}
-      cursor={{ fill: colors.cursor }}
+      cursor={type === "line" ? { stroke: colors.series, strokeDasharray: "4 4", strokeOpacity: 0.5 } : { fill: colors.cursor }}
     />
   );
 
@@ -111,7 +114,7 @@ export function ResultChart({ result }: { result: QueryResult & { chart_spec: Ch
           stroke={colors.grid}
         />
         {tooltip}
-        <Bar dataKey="y" name={yLabel} fill={colors.series} radius={[0, 3, 3, 0]} maxBarSize={20} />
+        <Bar dataKey="y" name={yLabel} fill={colors.series} radius={[0, 6, 6, 0]} maxBarSize={20} />
       </BarChart>
     );
   } else {
@@ -132,23 +135,31 @@ export function ResultChart({ result }: { result: QueryResult & { chart_spec: Ch
     );
     chart =
       type === "line" ? (
-        <LineChart data={data} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
+        // Mockup 09/12: đường + vùng tô chuyển màu nhạt dần xuống trục (cùng dữ liệu, chỉ đổi cách vẽ).
+        <AreaChart data={data} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
+          <defs>
+            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={colors.series} stopOpacity={0.28} />
+              <stop offset="100%" stopColor={colors.series} stopOpacity={0.02} />
+            </linearGradient>
+          </defs>
           {axes}
-          <Line
+          <Area
             type="monotone"
             dataKey="y"
             name={yLabel}
             stroke={colors.series}
-            strokeWidth={2}
-            dot={{ r: 3, fill: colors.series }}
-            activeDot={{ r: 5 }}
+            strokeWidth={2.5}
+            fill={`url(#${gradientId})`}
+            dot={{ r: 3, fill: colors.series, stroke: colors.dotRing, strokeWidth: 1.5 }}
+            activeDot={{ r: 6, fill: colors.series, stroke: colors.dotRing, strokeWidth: 2 }}
             connectNulls
           />
-        </LineChart>
+        </AreaChart>
       ) : (
         <BarChart data={data} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
           {axes}
-          <Bar dataKey="y" name={yLabel} fill={colors.series} radius={[3, 3, 0, 0]} maxBarSize={48} />
+          <Bar dataKey="y" name={yLabel} fill={colors.series} radius={[6, 6, 0, 0]} maxBarSize={48} />
         </BarChart>
       );
   }

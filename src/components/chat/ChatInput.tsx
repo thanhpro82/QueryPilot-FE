@@ -1,7 +1,7 @@
 "use client";
 
+import { ArrowUp } from "lucide-react";
 import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
-import { Button } from "@/components/ui/Button";
 import { Spinner } from "@/components/ui/Spinner";
 import { api } from "@/lib/api";
 import { MOCK_HTTP_ERRORS, setNextMockError } from "@/lib/api/mock/control";
@@ -75,12 +75,15 @@ export function ChatInput({ value, onChange, onSubmit, sending, lockedReason, re
     });
   }
 
+  const sendLabel = sending ? "Đang gửi" : remaining > 0 ? `Gửi (còn ${remaining} giây)` : "Gửi";
+
   return (
     <form onSubmit={onFormSubmit} className="flex flex-col gap-2">
       <label htmlFor="question" className="sr-only">
         Câu hỏi
       </label>
-      <div className="flex items-end gap-2">
+      {/* Thẻ ô nhập (mockup 09/12): textarea không viền nằm trong thẻ; vòng focus vẽ trên thẻ (focus-within). */}
+      <div className="flex flex-col gap-2 rounded-[20px] border border-line bg-surface px-4 pb-3 pt-3.5 shadow-raised transition-shadow duration-150 focus-within:border-focus focus-within:ring-2 focus-within:ring-focus/40 md:pl-5">
         {/* Tự giãn theo nội dung (field-sizing, tối đa ~6 dòng rồi cuộn trong ô), không có góc kéo. */}
         <textarea
           id="question"
@@ -89,34 +92,40 @@ export function ChatInput({ value, onChange, onSubmit, sending, lockedReason, re
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={onKeyDown}
           placeholder="Hỏi số liệu bằng tiếng Việt, ví dụ: Doanh thu quý 3/2025 theo danh mục sản phẩm?"
-          aria-describedby={hint ? "question-hint" : undefined}
-          className="max-h-[11.75rem] min-h-11 flex-1 resize-none overflow-y-auto rounded-md border border-line-strong bg-surface px-3 py-[0.5625rem] text-sm text-ink [field-sizing:content] placeholder:text-muted"
+          aria-describedby="question-hint"
+          className="qp-bare max-h-[11.75rem] min-h-12 w-full resize-none overflow-y-auto bg-transparent text-base text-ink outline-none [field-sizing:content] placeholder:text-muted"
         />
-        <Button type="submit" className="min-w-20 shrink-0" disabled={disabled} title={empty ? "Hãy nhập câu hỏi" : (hint ?? undefined)}>
-          {sending ? (
-            <>
-              <Spinner label="Đang gửi" /> Đang gửi…
-            </>
-          ) : remaining > 0 ? (
-            `Gửi (${remaining}s)`
-          ) : (
-            "Gửi"
+        <div className="flex items-center gap-3">
+          <p id="question-hint" className="min-w-0 flex-1 text-xs text-muted">
+            {hint ?? "Enter để gửi · Shift+Enter để xuống dòng"}
+          </p>
+          {isMockMode && (
+            <button
+              type="button"
+              onClick={simulate401}
+              className="min-h-6 shrink-0 rounded text-xs text-muted underline underline-offset-2 hover:text-ink"
+            >
+              Giả lập 401
+            </button>
           )}
-        </Button>
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p id="question-hint" className="text-xs text-muted">
-          {hint ?? "Enter để gửi · Shift+Enter để xuống dòng"}
-        </p>
-        {isMockMode && (
           <button
-            type="button"
-            onClick={simulate401}
-            className="min-h-6 rounded text-xs text-muted underline underline-offset-2 hover:text-ink"
+            type="submit"
+            disabled={disabled}
+            aria-label={sendLabel}
+            title={empty ? "Hãy nhập câu hỏi" : (hint ?? sendLabel)}
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent shadow-[0_6px_16px_rgba(37,99,235,0.35)] transition-colors duration-150 hover:bg-accent-hover disabled:cursor-not-allowed disabled:bg-accent-soft disabled:text-accent-text disabled:shadow-none"
           >
-            Giả lập 401 (thử US-01 AC3)
+            {sending ? (
+              <Spinner label="Đang gửi" />
+            ) : remaining > 0 ? (
+              <span aria-hidden className="text-xs font-semibold tabular-nums">
+                {remaining}s
+              </span>
+            ) : (
+              <ArrowUp aria-hidden className="h-5 w-5" strokeWidth={2.4} />
+            )}
           </button>
-        )}
+        </div>
       </div>
     </form>
   );
