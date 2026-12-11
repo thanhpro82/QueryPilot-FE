@@ -239,10 +239,10 @@ const LOG_TEMPLATES: LogTemplate[] = [
   { questionFrom: "B", status: "awaiting_approval", sql: "scenario", version: 1, estimated: BYTES_B, processed: null, approved: false, job: false, errorCode: null },
 ];
 
-const LOG_USERS: { id: string; role: Role }[] = [
-  { id: MOCK_USERS.analyst.id, role: "analyst" },
-  { id: "u-analyst-02", role: "analyst" },
-  { id: MOCK_USERS.admin.id, role: "admin" },
+export const LOG_USERS: { id: string; email: string; role: Role }[] = [
+  { id: MOCK_USERS.analyst.id, email: MOCK_USERS.analyst.email, role: "analyst" },
+  { id: "u-analyst-02", email: "analyst2@demo", role: "analyst" },
+  { id: MOCK_USERS.admin.id, email: MOCK_USERS.admin.email, role: "admin" },
 ];
 
 /** Mới nhất trước: dòng 0 lúc 2026-12-06T10:00:00Z, mỗi dòng sau lùi 37 phút. */
@@ -261,6 +261,7 @@ export function createLogItems(count = MOCK_LOG_COUNT): LogItem[] {
       query_id: `q-log-${n}`,
       conversation_id: `c-log-${String(Math.floor((count - i) / 3)).padStart(4, "0")}`,
       user_id: user.id,
+      user_email: user.email,
       role: user.role,
       question: scenario?.question ?? "Câu hỏi mock",
       sql,
@@ -269,6 +270,7 @@ export function createLogItems(count = MOCK_LOG_COUNT): LogItem[] {
       processed_bytes: template.processed,
       status: template.status,
       approved_by: template.approved ? user.id : null,
+      approved_by_email: template.approved ? user.email : null,
       job_id: template.job ? `job-mock-${n}` : null,
       error_code: template.errorCode,
       created_at: new Date(start - i * 37 * 60_000).toISOString(),

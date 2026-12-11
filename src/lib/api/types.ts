@@ -10,6 +10,10 @@ import type {
   AdminSchemaPatch,
   AdminSettings,
   AdminSettingsPatch,
+  AdminUser,
+  AdminUserList,
+  CreateUserRequest,
+  LogQuery,
   CancelRequest,
   Conversation,
   ConversationList,
@@ -60,8 +64,12 @@ export interface ApiClient {
   /** POST /feedback → 204 */
   sendFeedback(body: FeedbackRequest): Promise<void>;
 
-  /** GET /logs?cursor= (Admin). Truyền nguyên next_cursor của trang trước. */
-  getLogs(cursor?: string | null): Promise<LogPage>;
+  /** GET /logs?cursor=&from=&to=&user_id= (Admin). Trang sau truyền nguyên next_cursor và cùng bộ lọc. */
+  getLogs(cursor?: string | null, filter?: LogQuery): Promise<LogPage>;
+  /** GET /admin/users (BE #41) */
+  listUsers(): Promise<AdminUserList>;
+  /** POST /admin/users → 201 tài khoản mới (BE #41) */
+  createUser(body: CreateUserRequest): Promise<AdminUser>;
   /** GET /admin/schema */
   getAdminSchema(): Promise<AdminSchemaList>;
   /** PATCH /admin/schema → bản ghi đã lưu */

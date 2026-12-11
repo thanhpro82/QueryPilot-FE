@@ -279,6 +279,8 @@ export interface LogItem {
   query_id: string;
   conversation_id: string;
   user_id: string;
+  /** BE #40: email người hỏi; null nếu không tra được. */
+  user_email: string | null;
   role: Role;
   /** Đã lọc nội dung nhạy cảm phía BE. */
   question: string;
@@ -290,10 +292,39 @@ export interface LogItem {
   status: QueryStatus;
   /** user_id người duyệt; null với lượt chạy thẳng hoặc chưa duyệt. */
   approved_by: string | null;
+  /** BE #40: email người duyệt; null nếu chưa duyệt hoặc không tra được. */
+  approved_by_email: string | null;
   job_id: string | null;
   error_code: ErrorCode | null;
   /** UTC ISO 8601 */
   created_at: string;
+}
+
+/** BE #40: lọc phía server. from/to là YYYY-MM-DD theo giờ Việt Nam, to tính trọn ngày. */
+export interface LogQuery {
+  from?: string;
+  to?: string;
+  user_id?: string;
+}
+
+/** BE #41: một tài khoản trong GET /admin/users. */
+export interface AdminUser {
+  id: string;
+  email: string | null;
+  role: Role | null;
+  created_at: string | null;
+  last_sign_in_at: string | null;
+}
+
+export interface AdminUserList {
+  items: AdminUser[];
+}
+
+/** POST /admin/users → 201 AdminUser. Mật khẩu ≥ 8 ký tự; email trùng → 422. */
+export interface CreateUserRequest {
+  email: string;
+  password: string;
+  role: Role;
 }
 
 /** GET /logs?cursor= → 200; tối đa 50 dòng/trang, mới nhất trước. */

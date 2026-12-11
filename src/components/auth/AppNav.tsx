@@ -23,6 +23,7 @@ const ADMIN_ITEMS: readonly NavItem[] = [
   { href: "/admin/logs", label: "Nhật ký" },
   { href: "/admin/schema", label: "Schema" },
   { href: "/admin/settings", label: "Cấu hình" },
+  { href: "/admin/users", label: "Tài khoản" },
 ];
 
 const DEV_ITEMS: readonly NavItem[] = [{ href: "/dev/mocks", label: "Bộ mock (dev)" }];
