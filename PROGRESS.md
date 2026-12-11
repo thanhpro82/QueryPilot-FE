@@ -40,3 +40,4 @@
 - `2026-12-10 08:33` · `4c95cb0` (`fix/bug-05-number-format`) **nghan** — fix(fe): hiển thị kỳ tháng YYYYMM dạng 07/2025 (BUG-05 issue BE #36) · *4 file(s)*
 - `2026-12-11 09:03` · `e072a14` (`feat/admin-users-logs-filter`) **Từ Hữu Minh Vũ** — feat(admin): trang Tài khoản, nhật ký lọc theo ngày và tài khoản, ẩn Sửa SQL với Analyst (#14) · *16 file(s)*
 - `2026-12-11 09:27` · `7fce0fb` (`fix/analyst-hide-revise`) **nghan** — fix(fe): ẩn Sửa SQL với Analyst, thẻ bị chặn dùng lời báo của BE (theo BE PR #39) · *6 file(s)*
+- `2026-12-11 09:41` · `6df8fe8` (`fix/analyst-hide-revise`) **nghan** — fix(fe): tắt thông báo Insight cho /chat bằng instant = false, tách layout client (#14) · *3 file(s)*
