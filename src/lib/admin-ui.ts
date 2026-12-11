@@ -131,7 +131,7 @@ export function isLogFilterActive(filter: LogFilter): boolean {
   return filter.keyword.trim() !== "" || filter.status !== "all" || filter.role !== "all";
 }
 
-/** Từ khóa tìm trên câu hỏi, SQL, mã người hỏi/người duyệt, mã lượt, mã hội thoại, mã job (không phân biệt dấu/hoa thường). */
+/** Từ khóa tìm trên câu hỏi, SQL, email và mã người hỏi/người duyệt, mã lượt, mã hội thoại, mã job (không phân biệt dấu/hoa thường). */
 export function filterLogs(items: readonly LogItem[], filter: LogFilter): LogItem[] {
   const keyword = normalizeText(filter.keyword);
   return items.filter((item) => {
@@ -142,7 +142,9 @@ export function filterLogs(items: readonly LogItem[], filter: LogFilter): LogIte
       item.question,
       item.sql,
       item.user_id,
+      item.user_email,
       item.approved_by,
+      item.approved_by_email,
       item.query_id,
       item.conversation_id,
       item.job_id,

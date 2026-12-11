@@ -8,6 +8,8 @@ import {
   type AdminSchemaItem,
   type AdminSchemaList,
   type AdminSettings,
+  type AdminUser,
+  type AdminUserList,
   type Conversation,
   type ConversationList,
   type LogPage,
@@ -106,7 +108,12 @@ export const realApi: ApiClient = {
     requestJson<Conversation>(`/conversations/${enc(conversationId)}`),
   sendFeedback: (body) => requestJson<void>("/feedback", { method: "POST", body }),
 
-  getLogs: (cursor) => requestJson<LogPage>("/logs", { query: { cursor } }),
+  getLogs: (cursor, filter) =>
+    requestJson<LogPage>("/logs", {
+      query: { cursor, from: filter?.from, to: filter?.to, user_id: filter?.user_id },
+    }),
+  listUsers: () => requestJson<AdminUserList>("/admin/users"),
+  createUser: (body) => requestJson<AdminUser>("/admin/users", { method: "POST", body }),
   getAdminSchema: () => requestJson<AdminSchemaList>("/admin/schema"),
   patchAdminSchema: (body) =>
     requestJson<AdminSchemaItem>("/admin/schema", { method: "PATCH", body }),

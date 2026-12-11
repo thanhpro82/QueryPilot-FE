@@ -17,9 +17,16 @@ export function ErrorCodeLabel({ code }: { code: string | null }) {
   );
 }
 
-/** Mã người dùng (KT-15: api_spec chỉ có user_id, chưa có email). */
-export function UserId({ id }: { id: string | null }) {
+/** Người dùng: hiện email (BE #40), di chuột thấy mã; không tra được email thì hiện mã. */
+export function UserId({ id, email }: { id: string | null; email?: string | null }) {
   if (!id) return <span className="text-zinc-400">{EMPTY_DISPLAY}</span>;
+  if (email) {
+    return (
+      <span className="whitespace-nowrap" title={id}>
+        {email}
+      </span>
+    );
+  }
   return (
     <code className="whitespace-nowrap text-xs" title={id}>
       {id}
@@ -68,7 +75,7 @@ export function LogTable({ items, onView }: { items: readonly LogItem[]; onView:
                 {formatDateTime(item.created_at)}
               </td>
               <td className={TD}>
-                <UserId id={item.user_id} />
+                <UserId id={item.user_id} email={item.user_email} />
               </td>
               <td className={`${TD} whitespace-nowrap`}>{roleLabelVi(item.role)}</td>
               <td className={`${TD} min-w-56 max-w-xs`}>
@@ -96,7 +103,7 @@ export function LogTable({ items, onView }: { items: readonly LogItem[]; onView:
                 <Badge tone={STATUS_TONE[item.status] ?? "neutral"}>{STATUS_LABEL_VI[item.status] ?? item.status}</Badge>
               </td>
               <td className={TD}>
-                <UserId id={item.approved_by} />
+                <UserId id={item.approved_by} email={item.approved_by_email} />
               </td>
               <td className={TD}>
                 <ErrorCodeLabel code={item.error_code} />

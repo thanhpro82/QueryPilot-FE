@@ -38,4 +38,5 @@
 - `2026-12-09 23:47` · `00e4059` (`feat/ui-restyle-mockup`) **nghan** — feat(fe): đổi giao diện theo mockup 09/12 (sáng + tối navy, màn trống, thẻ kết quả, đăng nhập) · *13 file(s)*
 - `2026-12-10 08:18` · `3f1455b` (`fix/bug-05-number-format`) **nghan** — fix(fe): không chèn dấu phẩy cho cột mã/năm/YYYYMM, bỏ biểu đồ khi trục X lặp (BUG-05, BUG-04 issue BE #36) · *4 file(s)*
 - `2026-12-10 08:33` · `4c95cb0` (`fix/bug-05-number-format`) **nghan** — fix(fe): hiển thị kỳ tháng YYYYMM dạng 07/2025 (BUG-05 issue BE #36) · *4 file(s)*
+- `2026-12-11 09:03` · `e072a14` (`feat/admin-users-logs-filter`) **Từ Hữu Minh Vũ** — feat(admin): trang Tài khoản, nhật ký lọc theo ngày và tài khoản, ẩn Sửa SQL với Analyst (#14) · *16 file(s)*
 - `2026-12-11 09:27` · `7fce0fb` (`fix/analyst-hide-revise`) **nghan** — fix(fe): ẩn Sửa SQL với Analyst, thẻ bị chặn dùng lời báo của BE (theo BE PR #39) · *6 file(s)*

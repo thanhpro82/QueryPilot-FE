@@ -18,6 +18,8 @@ import {
   type AdminSchemaPatch,
   type AdminSettings,
   type AdminSettingsPatch,
+  type AdminUser,
+  type LogQuery,
   type ConversationSummary,
   type ErrorCode,
   type FeedbackRating,
@@ -31,6 +33,7 @@ import {
   createLogItems,
   createSchemaItems,
   PROTECTED_COLUMN_IDS,
+  LOG_USERS,
 } from "./admin-data";
 import { getAuthHooks } from "../http";
 import { getMockUser, setMockUser, takeNextMockError } from "./control";
@@ -75,6 +78,7 @@ interface MockStore {
   settings: AdminSettings;
   schema: AdminSchemaItem[];
   logs: ReturnType<typeof createLogItems>;
+  users: AdminUser[];
 }
 
 let store: MockStore = createStore();
@@ -88,6 +92,13 @@ function createStore(): MockStore {
     settings: createDefaultSettings(),
     schema: createSchemaItems(),
     logs: createLogItems(),
+    users: LOG_USERS.map((u, i) => ({
+      id: u.id,
+      email: u.email,
+      role: u.role,
+      created_at: new Date(Date.UTC(2026, 11, 1 + i)).toISOString(),
+      last_sign_in_at: null,
+    })),
   };
   return fresh;
 }
@@ -375,6 +386,30 @@ seedConversations();
 const SCHEMA_PATCH_FIELDS = ["business_name_vi", "description_vi", "sample_values", "is_allowed"] as const;
 const SETTINGS_FIELDS = ["hitl_threshold_bytes", "max_bytes_billed", "low_stock_threshold"] as const;
 
+const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
+
+/** Giống BE #40: from/to là ngày giờ Việt Nam, to tính trọn ngày; ngày sai hoặc from > to → 422. */
+function filterMockLogs<T extends { created_at: string; user_id: string }>(logs: T[], filter?: LogQuery): T[] {
+  if (!filter) return logs;
+  const day = (value: string | undefined, label: string) => {
+    if (!value) return null;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) invalid(`${label} phải có dạng YYYY-MM-DD.`);
+    const ms = Date.parse(`${value}T00:00:00Z`);
+    if (Number.isNaN(ms)) invalid(`${label} không phải ngày hợp lệ.`);
+    return ms - VN_OFFSET_MS;
+  };
+  const start = day(filter.from, "Từ ngày");
+  const endDay = day(filter.to, "Đến ngày");
+  if (start !== null && endDay !== null && start > endDay) invalid("Từ ngày phải trước hoặc bằng Đến ngày.");
+  const end = endDay === null ? null : endDay + 24 * 60 * 60 * 1000;
+  return logs.filter((item) => {
+    const at = Date.parse(item.created_at);
+    if (start !== null && at < start) return false;
+    if (end !== null && at >= end) return false;
+    return !filter.user_id || item.user_id === filter.user_id;
+  });
+}
+
 function invalid(message: string): never {
   fail(422, "INVALID_REQUEST", message);
 }
@@ -633,20 +668,45 @@ export const mockApi: ApiClient = {
     store.feedback.set(record.queryId, body.rating);
   },
 
-  async getLogs(cursor) {
+  async getLogs(cursor, filter) {
     await enterAdmin();
+    const logs = filterMockLogs(store.logs, filter);
     let offset = 0;
     if (cursor) {
       const parsed = cursor.startsWith(LOG_CURSOR_PREFIX) ? Number(cursor.slice(LOG_CURSOR_PREFIX.length)) : NaN;
       if (!Number.isSafeInteger(parsed) || parsed < 0) invalid("Con trỏ phân trang không hợp lệ.");
       offset = parsed;
     }
-    const items = store.logs.slice(offset, offset + LOGS_PAGE_SIZE);
+    const items = logs.slice(offset, offset + LOGS_PAGE_SIZE);
     const nextOffset = offset + LOGS_PAGE_SIZE;
     return {
       items,
-      next_cursor: nextOffset < store.logs.length ? `${LOG_CURSOR_PREFIX}${nextOffset}` : null,
+      next_cursor: nextOffset < logs.length ? `${LOG_CURSOR_PREFIX}${nextOffset}` : null,
     };
+  },
+
+  async listUsers() {
+    await enterAdmin();
+    return { items: [...store.users].sort((a, b) => (b.created_at ?? "").localeCompare(a.created_at ?? "")) };
+  },
+
+  async createUser(body) {
+    await enterAdmin();
+    const email = body.email.trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) invalid("Email không hợp lệ.");
+    if (body.password.length < 8) invalid("Mật khẩu cần ít nhất 8 ký tự.");
+    if (body.role !== "analyst" && body.role !== "admin") invalid("Vai trò chỉ được là analyst hoặc admin.");
+    if (store.users.some((u) => u.email === email)) invalid("Email này đã có tài khoản.");
+    store.seq += 1;
+    const user: AdminUser = {
+      id: `u-mock-${store.seq}`,
+      email,
+      role: body.role,
+      created_at: new Date().toISOString(),
+      last_sign_in_at: null,
+    };
+    store.users.push(user);
+    return { ...user };
   },
 
   async getAdminSchema() {
