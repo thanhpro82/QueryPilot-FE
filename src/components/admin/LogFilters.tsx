@@ -14,7 +14,7 @@ const ROLES: readonly Role[] = ["analyst", "admin"];
 const FIELD =
   "h-9 rounded-md border border-zinc-300 bg-white px-2 text-sm dark:border-zinc-700 dark:bg-zinc-900";
 
-/** Lọc trên dữ liệu đã tải (G-03: lọc phía server là P1). */
+/** Lọc nhanh trên dữ liệu đã tải. Lọc theo ngày và tài khoản chạy phía server (LogServerFilters). */
 export function LogFilters({
   filter,
   onChange,
@@ -35,7 +35,7 @@ export function LogFilters({
             type="search"
             value={filter.keyword}
             onChange={(e) => onChange({ ...filter, keyword: e.target.value })}
-            placeholder="Tìm theo câu hỏi, SQL, mã người dùng, mã lượt…"
+            placeholder="Tìm theo câu hỏi, SQL, email, mã lượt…"
             className={`${FIELD} w-full sm:min-w-64`}
           />
         </label>
@@ -80,7 +80,7 @@ export function LogFilters({
         </Button>
       </div>
       <p className="text-xs text-zinc-500 dark:text-zinc-400" aria-live="polite">
-        Đang hiển thị {shown.toLocaleString("vi-VN")} / {loaded.toLocaleString("vi-VN")} dòng đã tải. Bộ lọc chỉ áp
+        Đang hiển thị {shown.toLocaleString("vi-VN")} / {loaded.toLocaleString("vi-VN")} dòng đã tải. Ô tìm kiếm chỉ áp
         trên dữ liệu đã tải.
       </p>
     </section>

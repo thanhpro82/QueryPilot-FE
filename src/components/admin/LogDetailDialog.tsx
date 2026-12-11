@@ -59,7 +59,7 @@ export function LogDetailDialog({ item, onClose }: { item: LogItem; onClose: () 
               <span className="ml-2 text-xs text-zinc-500">({formatUtc(item.created_at)})</span>
             </Field>
             <Field label="Người hỏi">
-              <UserId id={item.user_id} />
+              <UserId id={item.user_id} email={item.user_email} />
             </Field>
             <Field label="Vai trò">{roleLabelVi(item.role)}</Field>
             <Field label="Câu hỏi">{item.question || dash}</Field>
@@ -77,7 +77,7 @@ export function LogDetailDialog({ item, onClose }: { item: LogItem; onClose: () 
               {item.processed_bytes === null ? dash : formatBytes(item.processed_bytes)}
             </Field>
             <Field label="Người duyệt">
-              <UserId id={item.approved_by} />
+              <UserId id={item.approved_by} email={item.approved_by_email} />
             </Field>
             <Field label="Mã lượt hỏi">
               <code className="text-xs">{item.query_id}</code>
