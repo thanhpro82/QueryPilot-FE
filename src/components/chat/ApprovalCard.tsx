@@ -2,6 +2,7 @@
 
 import { Pencil, Play, X } from "lucide-react";
 import { useState } from "react";
+import { useAuth } from "@/lib/auth/auth-context";
 import { Button } from "@/components/ui/Button";
 import { Spinner } from "@/components/ui/Spinner";
 import type { TurnAction } from "@/hooks/useConversation";
@@ -101,6 +102,8 @@ function CostMeter({ bytes }: { bytes: number }) {
 /**
  * Thẻ duyệt HITL (US-11 → US-14, user_journey §5.1): SQL, dung lượng ước tính (MiB + byte), phiên bản,
  * gợi ý giảm dung lượng, 3 nút Xác nhận chạy · Sửa SQL · Hủy.
+ * - US-13 AC5 (BE PR #39, 11/12): chỉ Admin được sửa SQL. Vai trò lấy từ /auth/me; Analyst không thấy nút
+ *   "Sửa SQL" (BE vẫn chặn bằng 403 nếu gọi thẳng), chỉ Xác nhận chạy hoặc Hủy.
  * - Mọi nút khóa khi đang gửi (chống bấm 2 lần — US-12 AC3) và khi chờ preview mới (US-13 AC4).
  * - KT-13 ✅ (PR #7): P0 giữ gợi ý tĩnh; không ghi cứng ngưỡng/trần (50/200 MiB chỉ là mặc định, Admin đổi được);
  *   snapshot chưa có số này.
@@ -114,6 +117,8 @@ export function ApprovalCard({
   onRevise,
   onCancel,
 }: ApprovalCardProps) {
+  const { state: auth } = useAuth();
+  const canRevise = auth.status === "authenticated" && auth.me.role === "admin";
   const [editing, setEditing] = useState(false);
   const [draftSql, setDraftSql] = useState(snapshot.sql);
   const busy = pending !== null;
@@ -141,7 +146,7 @@ export function ApprovalCard({
         <CostMeter bytes={snapshot.estimated_bytes} />
       </div>
 
-      {editing ? (
+      {editing && canRevise ? (
         <div className="flex flex-col gap-2">
           <label htmlFor={`sql-${snapshot.query_id}`} className="text-sm font-medium">
             Sửa câu SQL (hệ thống sẽ kiểm tra lại và ước tính lại dung lượng)
@@ -190,9 +195,11 @@ export function ApprovalCard({
               </>
             )}
           </Button>
-          <Button variant="secondary" disabled={locked} onClick={startEdit}>
-            <Pencil aria-hidden className="h-4 w-4" /> Sửa SQL
-          </Button>
+          {canRevise && (
+            <Button variant="secondary" disabled={locked} onClick={startEdit}>
+              <Pencil aria-hidden className="h-4 w-4" /> Sửa SQL
+            </Button>
+          )}
           <Button variant="secondary" className="sm:ml-auto" disabled={locked} onClick={() => void onCancel()}>
             {pending === "cancel" ? (
               <Busy label="Đang hủy…" />

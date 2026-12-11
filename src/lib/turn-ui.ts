@@ -42,8 +42,8 @@ export function isPeriodClarification(clarificationQuestion: string): boolean {
 // ---------------------------------------------------------------------------
 
 export interface BlockedHint {
-  /** Câu gợi ý hiển thị dưới `error.message`. */
-  text: string;
+  /** Câu gợi ý hiển thị dưới `error.message`; null khi `error.message` của BE đã kèm gợi ý (BE PR #39). */
+  text: string | null;
   /** Chip gợi ý; bấm → lượt plan mới cùng conversation_id (làm ở B3). */
   chips: readonly string[];
 }
@@ -51,8 +51,10 @@ export interface BlockedHint {
 /**
  * Gợi ý theo `error.code` (Vũ: "FE có thể thêm gợi ý theo mã lỗi"). `error.message` của BE luôn là nội dung chính;
  * hàm này chỉ thêm gợi ý hành động bên dưới.
- * - COST_LIMIT → thu hẹp khoảng thời gian.
- * - ACCESS_DENIED → MỘT chỉ số đã được phép theo business_glossary (M01). Không bao giờ gợi ý
+ * BE PR #39 (11/12): với `blocked`, `error.message` đã nêu lý do cụ thể KÈM gợi ý (api_spec "Audit và lỗi") →
+ * COST_LIMIT và ACCESS_DENIED không thêm câu gợi ý của FE nữa (tránh lặp/mâu thuẫn), chỉ giữ chip hỏi nhanh.
+ * - COST_LIMIT → chip thu hẹp khoảng thời gian.
+ * - ACCESS_DENIED → chip MỘT chỉ số đã được phép theo business_glossary (M01). Không bao giờ gợi ý
  *   chỉ số bị chặn như giá vốn M12–M14 (Q-01) hay dữ liệu cá nhân (QC-09).
  * - INVALID_REQUEST (BE #18: hết 2 vòng hỏi lại vẫn mơ hồ; message đã nêu kết luận + phương án) → nhắc nêu rõ
  *   chỉ số, khoảng thời gian, nhóm/kênh. Không có chip (Hân chốt 08/12).
@@ -62,12 +64,12 @@ export function getBlockedHint(code: ErrorCode): BlockedHint | null {
   switch (code) {
     case "COST_LIMIT":
       return {
-        text: "Hãy thu hẹp khoảng thời gian để giảm dung lượng quét.",
+        text: null,
         chips: ["Tháng này", "Quý này", "Năm nay"],
       };
     case "ACCESS_DENIED":
       return {
-        text: "Bạn có thể hỏi về chỉ số được phép, ví dụ:",
+        text: null,
         chips: ["Doanh thu thuần tháng này"],
       };
     case "INVALID_REQUEST":
@@ -148,7 +150,7 @@ export const BUSY_STATUSES: readonly QueryStatus[] = [
 export function inputLockedReason(status: QueryStatus | null): string | null {
   if (status === null || !BUSY_STATUSES.includes(status)) return null;
   return status === "awaiting_approval"
-    ? "Hãy xác nhận, sửa hoặc hủy truy vấn đang chờ duyệt trước khi hỏi tiếp."
+    ? "Hãy xác nhận chạy hoặc hủy truy vấn đang chờ duyệt trước khi hỏi tiếp."
     : "Đang xử lý câu hỏi trước, vui lòng chờ.";
 }
 

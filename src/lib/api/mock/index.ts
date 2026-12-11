@@ -505,7 +505,16 @@ export const mockApi: ApiClient = {
   },
 
   async revise(queryId, body) {
-    await enter();
+    const user = await enter();
+    // US-13 AC5 (BE PR #39): chỉ Admin được sửa SQL; Analyst nhận 403, preview giữ nguyên.
+    if (user.role !== "admin") {
+      fail(
+        403,
+        "ACCESS_DENIED",
+        "Chỉ quản trị viên được sửa câu SQL. Bạn có thể duyệt, hủy, hoặc hỏi lại với phạm vi hẹp hơn " +
+          "(ví dụ rút ngắn khoảng thời gian).",
+      );
+    }
     const record = getRecord(queryId);
     const status = record.snapshot.status;
     if (status !== "ready" && status !== "awaiting_approval") {

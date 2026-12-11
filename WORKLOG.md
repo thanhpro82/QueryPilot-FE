@@ -58,3 +58,9 @@
 | Thành viên | Công việc thực hiện | Trạng thái | Đầu ra / Bằng chứng | Thời lượng |
 | :--- | :--- | :--- | :--- | :--- |
 | Lê Thị Ngọc Hân | [BE #36](https://github.com/thanhpro82/QueryPilot-BE/issues/36) BUG-05: cột mã ID, năm, tháng YYYYMM (`*_id`, `year`, `nam`, `*_ym`, `month` = 202507) hiển thị nguyên văn, không chèn dấu phẩy hàng nghìn và không bị cộng vào dải chỉ số; kỳ tháng YYYYMM hiển thị dạng `07/2025` (bảng, trục X, dải chỉ số); BUG-04 (phần FE): không vẽ biểu đồ khi trục X lặp giá trị (vd 12 dòng cùng "2025"), dải chỉ số chọn cột nhãn có giá trị riêng; nhận YYYYMM là kỳ thời gian | 🔍 Ready for review | Nhánh `fix/bug-05-number-format` | 1h |
+
+## 2026-12-11 (Sprint 2: theo BE PR #39 - chỉ Admin sửa SQL, lý do chặn rõ ràng)
+
+| Thành viên | Công việc thực hiện | Trạng thái | Đầu ra / Bằng chứng | Thời lượng |
+| :--- | :--- | :--- | :--- | :--- |
+| Lê Thị Ngọc Hân | [BE PR #39](https://github.com/thanhpro82/QueryPilot-BE/pull/39) phần FE: ẩn nút "Sửa SQL" với Analyst (US-13 AC5, vai trò từ `/auth/me`), mock `revise` trả 403 cho Analyst như BE; thẻ bị chặn hiển thị nguyên văn `error.message`, tiêu đề `ACCESS_DENIED` trung tính "Câu hỏi bị chặn", bỏ câu gợi ý FE trùng với lời báo mới của BE (giữ chip hỏi nhanh, hết lỗi "ví dụ:" lơ lửng) | 🔍 Ready for review | Nhánh `fix/analyst-hide-revise` | 1h |
