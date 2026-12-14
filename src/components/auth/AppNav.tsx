@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Badge } from "@/components/ui/Badge";
+import { LowStockBell } from "./LowStockBell";
 import { UserMenu } from "./UserMenu";
 import { Button } from "@/components/ui/Button";
 import { useAuth } from "@/lib/auth/auth-context";
@@ -136,19 +137,22 @@ export function AppNav({ me }: { me: Me }) {
         <nav aria-label="Điều hướng chính" className="hidden min-w-0 flex-1 items-center gap-1.5 md:ml-4 md:flex">
           {links}
         </nav>
-        <div className="ml-auto hidden shrink-0 items-center md:flex">
+        <div className="ml-auto hidden shrink-0 items-center gap-2 md:flex">
+          <LowStockBell />
           <UserMenu me={me} signingOut={signingOut} onSignOut={handleSignOut} />
         </div>
-        <Button
-          size="sm"
-          variant="secondary"
-          className="ml-auto md:hidden"
-          aria-expanded={open}
-          aria-controls="mobile-nav"
-          onClick={() => setOpen((v) => !v)}
-        >
-          {open ? "Đóng" : "Menu"}
-        </Button>
+        <div className="ml-auto flex items-center gap-2 md:hidden">
+          <LowStockBell />
+          <Button
+            size="sm"
+            variant="secondary"
+            aria-expanded={open}
+            aria-controls="mobile-nav"
+            onClick={() => setOpen((v) => !v)}
+          >
+            {open ? "Đóng" : "Menu"}
+          </Button>
+        </div>
       </div>
       {open && (
         <div

@@ -14,6 +14,7 @@ import {
   signOut,
   subscribeAuth,
   switchMockRole,
+  updateDisplayName,
   type AuthState,
 } from "./auth-store";
 
@@ -29,9 +30,10 @@ export interface UseAuth {
   signIn: typeof signIn;
   signOut: typeof signOut;
   switchMockRole: typeof switchMockRole;
+  updateDisplayName: typeof updateDisplayName;
 }
 
 export function useAuth(): UseAuth {
   const state = useSyncExternalStore(subscribeAuth, getAuthState, getServerAuthState);
-  return { state, signIn, signOut, switchMockRole };
+  return { state, signIn, signOut, switchMockRole, updateDisplayName };
 }

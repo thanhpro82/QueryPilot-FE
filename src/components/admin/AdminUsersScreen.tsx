@@ -30,6 +30,7 @@ function validate(email: string, password: string): string | null {
  */
 export function AdminUsersScreen({ initial }: { initial: AdminUser[] }) {
   const [users, setUsers] = useState<AdminUser[]>(initial);
+  const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<Role>("analyst");
@@ -46,9 +47,16 @@ export function AdminUsersScreen({ initial }: { initial: AdminUser[] }) {
     if (problem) return;
     setSending(true);
     try {
-      const user = await api.createUser({ email: email.trim(), password, role });
+      const cleanedName = displayName.trim();
+      const user = await api.createUser({
+        email: email.trim(),
+        password,
+        role,
+        ...(cleanedName ? { display_name: cleanedName } : {}),
+      });
       setUsers((prev) => [user, ...prev]);
       setCreated(user.email ?? email.trim());
+      setDisplayName("");
       setEmail("");
       setPassword("");
       setRole("analyst");
@@ -64,7 +72,19 @@ export function AdminUsersScreen({ initial }: { initial: AdminUser[] }) {
       <Card className="p-4">
         <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4" noValidate>
           <h2 className="text-base font-semibold">Tạo tài khoản mới</h2>
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <label className={LABEL}>
+              Họ và tên (tùy chọn)
+              <input
+                type="text"
+                autoComplete="off"
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                placeholder="Nguyễn Văn A"
+                maxLength={80}
+                className={INPUT}
+              />
+            </label>
             <label className={LABEL}>
               Email
               <input
@@ -122,6 +142,7 @@ export function AdminUsersScreen({ initial }: { initial: AdminUser[] }) {
           <table className="min-w-full border-collapse text-sm">
             <thead className="bg-zinc-50 dark:bg-zinc-900">
               <tr>
+                <th scope="col" className={TH}>Họ và tên</th>
                 <th scope="col" className={TH}>Email</th>
                 <th scope="col" className={TH}>Vai trò</th>
                 <th scope="col" className={TH}>Ngày tạo</th>
@@ -131,6 +152,7 @@ export function AdminUsersScreen({ initial }: { initial: AdminUser[] }) {
             <tbody>
               {users.map((user) => (
                 <tr key={user.id}>
+                  <td className={TD}>{user.display_name || EMPTY_DISPLAY}</td>
                   <td className={TD} title={user.id}>{user.email ?? EMPTY_DISPLAY}</td>
                   <td className={TD}>{user.role ? ROLE_LABEL_VI[user.role] : "Chưa có vai trò"}</td>
                   <td className={`${TD} tabular-nums`}>{formatDateTime(user.created_at)}</td>

@@ -698,15 +698,65 @@ export const mockApi: ApiClient = {
     if (body.role !== "analyst" && body.role !== "admin") invalid("Vai trò chỉ được là analyst hoặc admin.");
     if (store.users.some((u) => u.email === email)) invalid("Email này đã có tài khoản.");
     store.seq += 1;
+    const displayName = body.display_name?.trim() || null;
     const user: AdminUser = {
       id: `u-mock-${store.seq}`,
       email,
+      ...(displayName ? { display_name: displayName } : {}),
       role: body.role,
       created_at: new Date().toISOString(),
       last_sign_in_at: null,
     };
     store.users.push(user);
     return { ...user };
+  },
+
+  async updateProfile(body) {
+    const user = await enter();
+    const name = body.display_name.trim();
+    if (!name || name.length > 80) invalid("Tên hiển thị cần từ 1 đến 80 ký tự.");
+    const updated: Me = { ...user, display_name: name };
+    setMockUser(updated);
+    return { ...updated };
+  },
+
+  async getLowStockAlerts() {
+    await enter();
+    const threshold = store.settings.low_stock_threshold;
+    return {
+      threshold,
+      total_low_stock_products: 148,
+      out_of_stock_products: 23,
+      top_categories: [
+        { category: "Intimates", low_stock_count: 34, out_of_stock_count: 6 },
+        { category: "Jeans", low_stock_count: 27, out_of_stock_count: 5 },
+        { category: "Outerwear & Coats", low_stock_count: 19, out_of_stock_count: 4 },
+      ],
+      sample_items: [
+        {
+          product_id: 10042,
+          product_name: "Classic Denim Jacket",
+          category: "Outerwear & Coats",
+          warehouse_name: "Chicago IL",
+          stock_qty: 0,
+        },
+        {
+          product_id: 10218,
+          product_name: "Slim Fit Cotton Tee",
+          category: "Tops & Tees",
+          warehouse_name: "Memphis TN",
+          stock_qty: 1,
+        },
+        {
+          product_id: 10509,
+          product_name: "Essential Wool Scarf",
+          category: "Accessories",
+          warehouse_name: "New Orleans LA",
+          stock_qty: 2,
+        },
+      ],
+      checked_at: new Date().toISOString(),
+    };
   },
 
   async getAdminSchema() {

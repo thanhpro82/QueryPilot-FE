@@ -225,6 +225,14 @@ export async function signOut(): Promise<void> {
   await clearSession("signed_out");
 }
 
+export async function updateDisplayName(displayName: string): Promise<Me> {
+  const updated = await api.updateProfile({ display_name: displayName });
+  if (state.status === "authenticated") {
+    setState({ status: "authenticated", me: { ...state.me, display_name: updated.display_name ?? displayName } });
+  }
+  return updated;
+}
+
 /**
  * Trang /dev/mocks: đổi nhanh analyst/admin. Chỉ ở mock thuần (authMode = "mock").
  * Chế độ trộn: vai trò lấy từ app_metadata của phiên Supabase, không đổi được ở FE.
