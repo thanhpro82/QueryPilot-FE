@@ -17,6 +17,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { Spinner } from "@/components/ui/Spinner";
 import { STATUS_LABEL_VI } from "@/lib/admin-ui";
 import { MOCK_SCENARIOS } from "@/lib/api/mock/scenarios";
+import { useAuth } from "@/lib/auth/auth-context";
 import { clearDraft, readDraft, registerDraftSource } from "@/lib/auth/draft";
 import { isMockMode } from "@/lib/config";
 import { inputLockedReason, REAL_SAMPLE_QUESTIONS } from "@/lib/turn-ui";
@@ -159,6 +160,8 @@ export function ChatScreen({ userId }: { userId: string }) {
   const routeId = conversationIdFromPath(pathname);
   const [sidebarRefresh, setSidebarRefresh] = useState(0);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const { state: authState } = useAuth();
+  const isAdmin = authState.status === "authenticated" && authState.me.role === "admin";
 
   const onConversationCreated = useCallback(
     (id: string) => {
@@ -214,7 +217,7 @@ export function ChatScreen({ userId }: { userId: string }) {
   }
 
   const { chatError, loadState, turns, lastTurn } = conversation;
-  const lockedReason = loadState === "loading" ? "Đang tải hội thoại…" : inputLockedReason(lastTurn?.snapshot.status ?? null);
+  const lockedReason = loadState === "loading" ? "Đang tải hội thoại…" : inputLockedReason(lastTurn?.snapshot.status ?? null, isAdmin);
   const title =
     conversation.conversationId === null ? "Hội thoại mới" : (turns[0]?.snapshot.question ?? "Hội thoại");
   // Màn trống: ô nhập nằm giữa màn (dưới thẻ gợi ý); có lượt hỏi → ô nhập về đáy.
