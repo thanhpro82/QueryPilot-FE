@@ -1,7 +1,7 @@
 "use client";
 
 import { Pencil, Play, X } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Spinner } from "@/components/ui/Spinner";
 import type { TurnAction } from "@/hooks/useConversation";
@@ -122,6 +122,19 @@ export function ApprovalCard({
   const [draftSql, setDraftSql] = useState(snapshot.sql);
   const busy = pending !== null;
   const locked = !interactive || busy || awaitingPreview;
+  // FE #17 (E2E vòng 2: bấm đúp "Xác nhận chạy" gửi 4 POST /execute): khóa ngay trong lần bấm đầu,
+  // không chờ `pending` vẽ lại nút. Mở lại khi request xong để lỗi (409, mạng) vẫn bấm lại được.
+  const inFlight = useRef(false);
+
+  async function once(action: () => Promise<unknown>) {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    try {
+      await action();
+    } finally {
+      inFlight.current = false;
+    }
+  }
 
   function startEdit() {
     setDraftSql(snapshot.sql);
@@ -129,7 +142,9 @@ export function ApprovalCard({
   }
 
   async function submitRevise() {
-    if (await onRevise(draftSql)) setEditing(false);
+    await once(async () => {
+      if (await onRevise(draftSql)) setEditing(false);
+    });
   }
 
   return (
@@ -184,7 +199,7 @@ export function ApprovalCard({
           <Button
             disabled={locked}
             title={awaitingPreview ? "Đang chờ phiên bản SQL mới" : undefined}
-            onClick={() => void onApprove()}
+            onClick={() => void once(onApprove)}
           >
             {pending === "approve" ? (
               <Busy label="Đang gửi…" />
@@ -199,7 +214,7 @@ export function ApprovalCard({
               <Pencil aria-hidden className="h-4 w-4" /> Sửa SQL
             </Button>
           )}
-          <Button variant="secondary" className="sm:ml-auto" disabled={locked} onClick={() => void onCancel()}>
+          <Button variant="secondary" className="sm:ml-auto" disabled={locked} onClick={() => void once(onCancel)}>
             {pending === "cancel" ? (
               <Busy label="Đang hủy…" />
             ) : (

@@ -65,3 +65,9 @@
 | Thành viên | Công việc thực hiện | Trạng thái | Đầu ra / Bằng chứng | Thời lượng |
 | :--- | :--- | :--- | :--- | :--- |
 | Lê Thị Ngọc Hân | [BE PR #39](https://github.com/thanhpro82/QueryPilot-BE/pull/39) phần FE: mock `revise` trả 403 cho Analyst như BE (nút "Sửa SQL" đã được Vũ ẩn ở FE #14); thẻ bị chặn hiển thị nguyên văn `error.message`, tiêu đề `ACCESS_DENIED` trung tính "Câu hỏi bị chặn", bỏ câu gợi ý FE trùng với lời báo mới của BE (giữ chip hỏi nhanh, hết lỗi "ví dụ:" lơ lửng); [FE #14](https://github.com/thanhpro82/QueryPilot-FE/issues/14) tùy chọn: `instant = false` cho `/chat` (tách layout thành Server Component + `ChatLayoutClient`) để tắt thông báo Insight của Next.js 16 | 🔍 Ready for review | Nhánh `fix/analyst-hide-revise` | 1h |
+
+## 2026-12-14 (Sprint 3: sửa 4 lỗi nhỏ từ E2E vòng 2 - FE #17)
+
+| Thành viên | Công việc thực hiện | Trạng thái | Đầu ra / Bằng chứng | Thời lượng |
+| :--- | :--- | :--- | :--- | :--- |
+| Lê Thị Ngọc Hân | [FE #17](https://github.com/thanhpro82/QueryPilot-FE/issues/17) theo báo cáo E2E vòng 2 ([BE PR #53](https://github.com/thanhpro82/QueryPilot-BE/pull/53), [BE PR #54](https://github.com/thanhpro82/QueryPilot-BE/pull/54)): khóa "Xác nhận chạy", "Hủy", "Gửi SQL đã sửa" ngay trong lần bấm đầu; thẻ `INVALID_REQUEST` đổi tiêu đề trung tính "Chưa trả lời được câu hỏi này" và biểu tượng hỏi thay khiên đỏ; câu nhắc khi khóa ô nhập chỉ có chữ "sửa" với Admin; thêm nhãn tiếng Việt cho `created_ym`, `session_count`, `quantity_sold` và các tên cột tiếng Việt không dấu mà 41 ví dụ few-shot dạy Agent dùng (BE #48) | 🔍 Ready for review | Nhánh `fix/analyst-hide-revise`. `npm run lint` sạch, `npm run build` thành công | 1.5h |

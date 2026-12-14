@@ -147,11 +147,15 @@ export const BUSY_STATUSES: readonly QueryStatus[] = [
   "awaiting_approval",
 ];
 
-export function inputLockedReason(status: QueryStatus | null): string | null {
+/**
+ * Lý do khóa ô nhập. FE #17 (E2E vòng 2): chỉ Admin có nút Sửa SQL (US-13 AC5) nên chỉ Admin thấy chữ "sửa".
+ */
+export function inputLockedReason(status: QueryStatus | null, canEditSql = false): string | null {
   if (status === null || !BUSY_STATUSES.includes(status)) return null;
-  return status === "awaiting_approval"
-    ? "Hãy xác nhận chạy hoặc hủy truy vấn đang chờ duyệt trước khi hỏi tiếp."
-    : "Đang xử lý câu hỏi trước, vui lòng chờ.";
+  if (status !== "awaiting_approval") return "Đang xử lý câu hỏi trước, vui lòng chờ.";
+  return canEditSql
+    ? "Hãy xác nhận, sửa hoặc hủy truy vấn đang chờ duyệt trước khi hỏi tiếp."
+    : "Hãy xác nhận chạy hoặc hủy truy vấn đang chờ duyệt trước khi hỏi tiếp.";
 }
 
 /**
