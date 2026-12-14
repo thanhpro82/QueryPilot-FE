@@ -1,21 +1,14 @@
-"use client";
-
 import type { ReactNode } from "react";
-import { ChatScreen } from "@/components/chat/ChatScreen";
-import { useAuth } from "@/lib/auth/auth-context";
+import { ChatLayoutClient } from "./ChatLayoutClient";
 
 /**
- * Màn hỏi đáp (B3) đặt ở LAYOUT của /chat để giữ nguyên trạng thái (lượt đang chạy, SSE) khi URL đổi
- * giữa /chat và /chat/<conversation_id>. Hai trang con chỉ để Next.js nhận route; ChatScreen đọc id từ URL.
- * Guard đăng nhập vẫn do (app)/layout.tsx của B2 đảm nhận (không đổi).
+ * FE #14 (tùy chọn): màn chat tải dữ liệu phía trình duyệt (phiên đăng nhập, SSE) nên điều hướng vào /chat
+ * không thể "instant" theo nghĩa của Next.js 16 → khai báo `instant = false` để tắt thông báo Insight.
+ * `instant` không được đặt trong Client Component (Next.js báo lỗi) nên layout này là Server Component mỏng,
+ * phần giữ trạng thái màn chat nằm ở ChatLayoutClient.tsx (không đổi hành vi).
  */
+export const instant = false;
+
 export default function ChatLayout({ children }: { children: ReactNode }) {
-  const { state } = useAuth();
-  if (state.status !== "authenticated") return null; // (app)/layout đã chặn; chỉ để thu hẹp kiểu
-  return (
-    <>
-      <ChatScreen userId={state.me.id} />
-      {children}
-    </>
-  );
+  return <ChatLayoutClient>{children}</ChatLayoutClient>;
 }

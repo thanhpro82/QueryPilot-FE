@@ -762,7 +762,7 @@ function BlockedPreview({ snapshot }: { snapshot: ErrorSnapshot }) {
       )}
       {hint && (
         <div className="mt-2 flex flex-col gap-1">
-          <p className="text-xs">{hint.text}</p>
+          {hint.text && <p className="text-xs">{hint.text}</p>}
           {hint.chips.length > 0 && (
             <div className="flex flex-wrap gap-1">
               {hint.chips.map((chip) => (

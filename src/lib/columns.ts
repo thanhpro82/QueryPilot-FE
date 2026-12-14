@@ -61,7 +61,53 @@ const KPI_COLUMNS: Record<string, KpiColumn> = {
   purchase_sessions: { metric: "M28", label: "Phiên mua hàng", kind: "number" },
   cart_abandon_rate_pct: { metric: "M29", label: "Tỷ lệ bỏ giỏ hàng (%)", kind: "pct" },
   cart_abandon_rate: { metric: "M29", label: "Tỷ lệ bỏ giỏ hàng (%)", kind: "pct" },
+  // FE #17 (E2E vòng 2): tên cột thô Agent đặt khi chạy thật.
+  quantity_sold: { metric: "M06", label: "Số sản phẩm bán ra", kind: "number" },
+  session_count: { metric: "M26", label: "Số phiên truy cập", kind: "number" },
+  // FE #17: alias tiếng Việt không dấu mà 41 ví dụ few-shot (BE seeds/few_shot_examples.json, BE #48) dạy Agent dùng.
+  doanh_thu_thuan_usd: { metric: "M01", label: "Doanh thu thuần (USD)", kind: "money" },
+  doanh_thu_thuan: { metric: "M01", label: "Doanh thu thuần (USD)", kind: "money" },
+  gmv_usd: { metric: "M02", label: "GMV (USD)", kind: "money" },
+  doanh_thu_hoan_tat_usd: { metric: "M03", label: "Doanh thu đã hoàn tất (USD)", kind: "money" },
+  so_don_hang: { metric: "M04", label: "Số đơn hàng", kind: "number" },
+  so_don: { metric: "M04", label: "Số đơn hàng", kind: "number" },
+  so_don_hop_le: { metric: "M05", label: "Số đơn hợp lệ", kind: "number" },
+  so_san_pham_ban_ra: { metric: "M06", label: "Số sản phẩm bán ra", kind: "number" },
+  aov_usd: { metric: "M07", label: "Giá trị đơn hàng trung bình (USD)", kind: "money" },
+  gia_ban_tb_usd: { metric: "M08", label: "Giá bán trung bình mỗi sản phẩm (USD)", kind: "money" },
+  ty_le_huy_pct: { metric: "M09", label: "Tỷ lệ hủy đơn (%)", kind: "pct" },
+  ty_le_hoan_tra_pct: { metric: "M10", label: "Tỷ lệ hoàn trả (%)", kind: "pct" },
+  gia_tri_ton_usd: { metric: "M17", label: "Giá trị tồn kho theo giá niêm yết (USD)", kind: "money" },
+  tuoi_ton_kho_tb: { metric: "M18", label: "Tuổi tồn kho trung bình (ngày)", kind: "number" },
+  so_ngay_ban_tb: { metric: "M19", label: "Số ngày bán được hàng trung bình", kind: "number" },
+  so_ngay_giao_tb: { metric: "M20", label: "Thời gian giao hàng trung bình (ngày)", kind: "number" },
+  so_ngay_xu_ly_tb: { metric: "M21", label: "Thời gian xử lý đơn trung bình (ngày)", kind: "number" },
+  khach_hang_moi: { metric: "M23", label: "Khách hàng mới", kind: "number" },
+  khach_hang_moi_quy_truoc: { metric: "M23", label: "Khách hàng mới quý trước", kind: "number" },
+  so_khach_mua: { metric: "M24", label: "Khách hàng mua hàng", kind: "number" },
+  so_khach_mua_hang: { metric: "M24", label: "Khách hàng mua hàng", kind: "number" },
+  doanh_thu_moi_khach_usd: { metric: "M25", label: "Doanh thu trung bình mỗi khách (USD)", kind: "money" },
+  so_phien: { metric: "M26", label: "Số phiên truy cập", kind: "number" },
+  ty_le_chuyen_doi_pct: { metric: "M27", label: "Tỷ lệ chuyển đổi phiên (%)", kind: "pct" },
+  phien_trang_chu: { metric: "M28", label: "Phiên xem trang chủ", kind: "number" },
+  phien_nganh_hang: { metric: "M28", label: "Phiên xem ngành hàng", kind: "number" },
+  phien_san_pham: { metric: "M28", label: "Phiên xem sản phẩm", kind: "number" },
+  phien_xem_san_pham: { metric: "M28", label: "Phiên xem sản phẩm", kind: "number" },
+  phien_gio_hang: { metric: "M28", label: "Phiên thêm giỏ", kind: "number" },
+  phien_them_gio: { metric: "M28", label: "Phiên thêm giỏ", kind: "number" },
+  phien_mua_hang: { metric: "M28", label: "Phiên mua hàng", kind: "number" },
+  ty_le_xem_sang_gio_pct: { metric: "M28", label: "Tỷ lệ từ xem sản phẩm sang thêm giỏ (%)", kind: "pct" },
+  ty_le_bo_gio_pct: { metric: "M29", label: "Tỷ lệ bỏ giỏ hàng (%)", kind: "pct" },
 };
+
+/** Cột so sánh không phải KPI riêng (vẫn suy loại theo hậu tố / dữ liệu). */
+const MEASURE_LABELS: Record<string, string> = {
+  thay_doi_pct: "Thay đổi (%)",
+  chenh_lech_so_phien: "Chênh lệch số phiên",
+};
+
+/** Doanh thu theo từng năm khi so sánh 2 năm (few-shot FS27): `doanh_thu_2024_usd` → "Doanh thu thuần 2024 (USD)". */
+const YEARLY_REVENUE = /^doanh_thu_(\d{4})_usd$/;
 
 /** Nhãn cho cột chiều (dimension) hay gặp — không mang đơn vị. Không có → giữ tên gốc. */
 const DIMENSION_LABELS: Record<string, string> = {
@@ -82,6 +128,16 @@ const DIMENSION_LABELS: Record<string, string> = {
   event_type: "Loại sự kiện",
   browser: "Trình duyệt",
   distribution_center: "Kho phân phối",
+  // FE #17 (E2E vòng 2) + alias tiếng Việt của few-shot.
+  created_ym: "Tháng",
+  thang: "Tháng",
+  nam: "Năm",
+  quy: "Quý",
+  kho: "Kho phân phối",
+  nhom_tuoi: "Nhóm tuổi",
+  ten_san_pham: "Sản phẩm",
+  product_id: "Mã sản phẩm",
+  hang: "Hạng",
 };
 
 /** Số dòng tối đa BE trả cho một kết quả. */
@@ -93,7 +149,9 @@ export function getColumnMetric(column: string): string | null {
 }
 
 export function getColumnLabel(column: string): string {
-  return KPI_COLUMNS[column]?.label ?? DIMENSION_LABELS[column] ?? column;
+  const yearly = YEARLY_REVENUE.exec(column);
+  if (yearly) return `Doanh thu thuần ${yearly[1]} (USD)`;
+  return KPI_COLUMNS[column]?.label ?? DIMENSION_LABELS[column] ?? MEASURE_LABELS[column] ?? column;
 }
 
 /**
@@ -136,6 +194,7 @@ export function getColumnKind(
   const kpi = KPI_COLUMNS[column];
   if (kpi) return kpi.kind;
   if (column.endsWith("_pct")) return "pct";
+  if (YEARLY_REVENUE.test(column)) return "money";
   const sample = rows.find((r) => r[column] !== null && r[column] !== undefined)?.[column];
   if (isPeriodColumn(column, sample)) return "period";
   if (CODE_COLUMN.test(column)) return "text";

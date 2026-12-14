@@ -1,6 +1,6 @@
 "use client";
 
-import { ShieldAlert } from "lucide-react";
+import { CircleHelp, ShieldAlert } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { formatBytes } from "@/lib/format";
@@ -21,9 +21,13 @@ function blockedTitle(code: ErrorCode): string {
     case "COST_LIMIT":
       return "Truy vấn vượt ngưỡng dung lượng quét";
     case "ACCESS_DENIED":
-      return "Câu hỏi nằm ngoài phạm vi được phép";
+      // BE PR #39: ACCESS_DENIED gồm lệnh ghi, dữ liệu nhạy cảm, dữ liệu Admin tắt, ngoài phạm vi… → tiêu đề
+      // trung tính; lý do cụ thể nằm trong `error.message`.
+      return "Câu hỏi bị chặn";
     case "INVALID_REQUEST":
-      return "Chưa xác định được chỉ số cần tính";
+      // FE #17 (E2E-40): mã này gồm cả câu ngoài phạm vi dữ liệu ("Thời tiết Hà Nội") lẫn câu vẫn mơ hồ sau
+      // 2 vòng hỏi lại (BE #18) → tiêu đề trung tính; lý do cụ thể nằm trong `error.message`.
+      return "Chưa trả lời được câu hỏi này";
     default:
       return "Câu hỏi bị chặn";
   }
@@ -40,7 +44,10 @@ function blockedTitle(code: ErrorCode): string {
 export function BlockedCard({ snapshot, interactive, onAsk }: BlockedCardProps) {
   const [sendingChip, setSendingChip] = useState<string | null>(null);
   const hint = getBlockedHint(snapshot.error.code);
+  const showChips = interactive && hint !== null && hint.chips.length > 0;
   const isCost = snapshot.error.code === "COST_LIMIT";
+  // Câu ngoài phạm vi / chưa rõ không phải vi phạm an toàn → biểu tượng hỏi, tông cảnh báo thay cho khiên đỏ.
+  const isInvalid = snapshot.error.code === "INVALID_REQUEST";
 
   async function ask(chip: string) {
     setSendingChip(chip);
@@ -54,14 +61,14 @@ export function BlockedCard({ snapshot, interactive, onAsk }: BlockedCardProps) 
   return (
     <StatePanel
       role="alert"
-      tone="danger"
-      icon={<ShieldAlert className="h-5 w-5" />}
+      tone={isInvalid ? "warning" : "danger"}
+      icon={isInvalid ? <CircleHelp className="h-5 w-5" /> : <ShieldAlert className="h-5 w-5" />}
       title={blockedTitle(snapshot.error.code)}
       tryContent={
-        hint ? (
+        hint && (hint.text || showChips) ? (
           <>
-            <p>{hint.text}</p>
-            {interactive && hint.chips.length > 0 && (
+            {hint.text && <p>{hint.text}</p>}
+            {showChips && (
               <div className="flex flex-wrap gap-2" role="group" aria-label="Gợi ý hỏi lại">
                 {hint.chips.map((chip) => (
                   <Button
