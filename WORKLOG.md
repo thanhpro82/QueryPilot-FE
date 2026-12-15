@@ -72,6 +72,12 @@
 | :--- | :--- | :--- | :--- | :--- |
 | Lê Thị Ngọc Hân | [FE #17](https://github.com/thanhpro82/QueryPilot-FE/issues/17) theo báo cáo E2E vòng 2 ([BE PR #53](https://github.com/thanhpro82/QueryPilot-BE/pull/53), [BE PR #54](https://github.com/thanhpro82/QueryPilot-BE/pull/54)): khóa "Xác nhận chạy", "Hủy", "Gửi SQL đã sửa" ngay trong lần bấm đầu; thẻ `INVALID_REQUEST` đổi tiêu đề trung tính "Chưa trả lời được câu hỏi này" và biểu tượng hỏi thay khiên đỏ; câu nhắc khi khóa ô nhập chỉ có chữ "sửa" với Admin; thêm nhãn tiếng Việt cho `created_ym`, `session_count`, `quantity_sold` và các tên cột tiếng Việt không dấu mà 41 ví dụ few-shot dạy Agent dùng (BE #48) | 🔍 Ready for review | Nhánh `fix/analyst-hide-revise`. `npm run lint` sạch, `npm run build` thành công | 1.5h |
 
+## 2026-12-14 (Sprint 3: nút Tải CSV trên bảng kết quả - FE #18)
+
+| Thành viên | Công việc thực hiện | Trạng thái | Đầu ra / Bằng chứng | Thời lượng |
+| :--- | :--- | :--- | :--- | :--- |
+| Lê Thị Ngọc Hân | [FE #18](https://github.com/thanhpro82/QueryPilot-FE/issues/18) Nút **Tải CSV** trên thanh tiêu đề "Bảng dữ liệu" (chỉ hiện khi có dòng): file UTF-8 có BOM để Excel đọc đúng tiếng Việt, escape dấu phẩy, ngoặc kép, xuống dòng theo RFC 4180, tiêu đề cột dùng nhãn tiếng Việt, giá trị giữ số thô để Excel tính được, chặn chèn công thức (ô bắt đầu bằng `=`, `+`, `-`, `@`), tên file `querypilot-YYYYMMDD-HHmm.csv`. Làm hoàn toàn ở FE, không đổi API | 🔍 Ready for review | Nhánh `feat/export-csv`. `npm run lint` sạch, `npm run build` thành công; chạy thử hàm `toCsv` bằng Node: BOM `EF BB BF`, escape và chặn công thức đúng | 1h |
+
 ## 2026-12-14 (Sprint 3: Hồ sơ hiển thị Tên + Email & Chuông cảnh báo tồn kho thấp)
 
 | Thành viên | Công việc thực hiện | Trạng thái | Đầu ra / Bằng chứng | Thời lượng |
