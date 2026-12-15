@@ -69,11 +69,17 @@ export function AdminFewShotScreen({ initial }: { initial: FewShotPage }) {
   // Khóa đồng bộ: chặn bấm đúp trước khi React kịp render trạng thái busy.
   const inFlight = useRef(false);
 
-  const load = useCallback(async (status: FewShotListStatus, cursor: string | null = null) => {
+  // Số thứ tự yêu cầu theo từng tab: phản hồi GET không phải mới nhất (hoặc bắt đầu trước một thao tác lưu) bị bỏ.
+  const seq = useRef<Partial<Record<FewShotListStatus, number>>>({});
+
+  /** Trả về true nếu tải thành công và còn là yêu cầu mới nhất. */
+  const load = useCallback(async (status: FewShotListStatus, cursor: string | null = null): Promise<boolean> => {
+    const id = (seq.current[status] = (seq.current[status] ?? 0) + 1);
     setLoading(true);
     setLoadError(null);
     try {
       const page = await api.listFewShot(status, cursor);
+      if (seq.current[status] !== id) return false;
       setData((prev) => ({
         ...prev,
         [status]: {
@@ -81,12 +87,22 @@ export function AdminFewShotScreen({ initial }: { initial: FewShotPage }) {
           nextCursor: page.next_cursor,
         },
       }));
+      return true;
     } catch (error) {
-      setLoadError(describeAdminError(error));
+      if (seq.current[status] === id) setLoadError(describeAdminError(error));
+      return false;
     } finally {
-      setLoading(false);
+      if (seq.current[status] === id) setLoading(false);
     }
   }, []);
+
+  /** Hủy mọi GET đang bay để chúng không ghi đè trạng thái sau khi lưu. */
+  function invalidatePendingLoads() {
+    for (const status of ["pending", "approved", "disabled"] as const) {
+      seq.current[status] = (seq.current[status] ?? 0) + 1;
+    }
+    setLoading(false);
+  }
 
   function switchTab(status: FewShotListStatus) {
     if (status === tab) return;
@@ -118,12 +134,17 @@ export function AdminFewShotScreen({ initial }: { initial: FewShotPage }) {
     inFlight.current = true;
     setBusyId(item.id);
     setNotice(null);
+    invalidatePendingLoads();
     try {
       onDone(await action());
+      void load(tab); // đồng bộ lại với BE sau khi lưu
     } catch (error) {
       if (isApiError(error) && error.status === 409) {
-        setNotice({ tone: "warning", text: `${error.message} Danh sách đã được tải lại.` });
-        void load(tab);
+        const reloaded = await load(tab);
+        setNotice({
+          tone: "warning",
+          text: reloaded ? `${error.message} Danh sách đã được tải lại.` : `${error.message} Chưa tải lại được danh sách, hãy thử lại.`,
+        });
       } else {
         setNotice({ tone: "danger", text: describeAdminError(error) });
       }
@@ -139,7 +160,7 @@ export function AdminFewShotScreen({ initial }: { initial: FewShotPage }) {
       removeItem(item.id);
       setNotice({
         tone: "success",
-        text: `Đã duyệt "${shorten(item.question_vi)}". AI sẽ dùng mẫu này từ lượt hỏi tiếp theo (xem ở tab Đang dùng).`,
+        text: `Đã duyệt "${shorten(item.question_vi)}". Mẫu đã bật; AI có thể dùng cho câu hỏi phù hợp (xem ở tab Đang dùng).`,
       });
     });
   }
@@ -158,7 +179,7 @@ export function AdminFewShotScreen({ initial }: { initial: FewShotPage }) {
       setNotice({
         tone: "success",
         text: enable
-          ? `Đã bật lại "${shorten(item.question_vi)}". AI dùng lại mẫu này từ lượt hỏi tiếp theo.`
+          ? `Đã bật lại "${shorten(item.question_vi)}". Mẫu đã bật; AI có thể dùng cho câu hỏi phù hợp.`
           : `Đã tắt "${shorten(item.question_vi)}". AI ngừng dùng mẫu này; gạt lại công tắc nếu tắt nhầm.`,
       });
     });
