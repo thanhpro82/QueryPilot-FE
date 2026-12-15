@@ -70,7 +70,9 @@ export type ErrorCode =
   | "INVALID_REQUEST" // 422
   | "COST_LIMIT" // 422 (hoặc blocked trong snapshot)
   | "RATE_LIMITED" // 429
-  | "INTERNAL_ERROR"; // 500 (hoặc failed trong snapshot)
+  | "INTERNAL_ERROR" // 500 (hoặc failed trong snapshot)
+  | "REVIEW_CONFLICT" // 409 duyệt mẫu: trạng thái đã đổi (BE #60)
+  | "SERVICE_UNAVAILABLE"; // 503 duyệt mẫu: kho mẫu hoặc embedding chưa sẵn sàng (BE #60)
 
 export const ERROR_CODES: readonly ErrorCode[] = [
   "UNAUTHENTICATED",
@@ -82,6 +84,8 @@ export const ERROR_CODES: readonly ErrorCode[] = [
   "COST_LIMIT",
   "RATE_LIMITED",
   "INTERNAL_ERROR",
+  "REVIEW_CONFLICT",
+  "SERVICE_UNAVAILABLE",
 ];
 
 export interface ApiErrorDetail {
@@ -402,3 +406,43 @@ export interface AdminSettings {
 
 /** PATCH /admin/settings — một hoặc nhiều trường; BE kiểm tra hitl ≤ max sau khi ghép. */
 export type AdminSettingsPatch = Partial<AdminSettings>;
+
+// ---------------------------------------------------------------------------
+// Duyệt ví dụ SQL từ phản hồi 👍 (BE #60, FE #16) — api_spec.md "Duyệt ví dụ SQL từ phản hồi"
+// ---------------------------------------------------------------------------
+
+/** Trạng thái một mẫu. GET chỉ lọc được pending, approved, disabled; rejected chỉ xuất hiện trong phản hồi reject. */
+export type FewShotStatus = "pending" | "approved" | "rejected" | "disabled";
+export type FewShotListStatus = Exclude<FewShotStatus, "rejected">;
+/** curated = mẫu soạn sẵn, feedback = từ lượt 👍, admin = dữ liệu cũ. */
+export type FewShotSource = "curated" | "feedback" | "admin";
+
+export interface FewShotSimilar {
+  question_vi: string;
+  /** Cosine trong [-1, 1], chỉ để tham khảo. */
+  score: number;
+}
+
+export interface FewShotItem {
+  id: string;
+  original_question: string | null;
+  question_vi: string;
+  sql_query: string;
+  source: FewShotSource;
+  status: FewShotStatus;
+  is_verified: boolean;
+  created_by_email: string | null;
+  /** Người gửi đã rút lượt 👍; không tự tắt mẫu đã duyệt. */
+  feedback_withdrawn: boolean;
+  similar_example: FewShotSimilar | null;
+  /** Tối đa 3 dòng đã lọc cột nhạy cảm, có thể rỗng. */
+  sample_rows: Record<string, CellValue>[];
+  approved_by: string | null;
+  updated_at: string;
+}
+
+/** GET /admin/few-shot?status=&cursor= → tối đa 50 phần tử, mới nhất trước. */
+export interface FewShotPage {
+  items: FewShotItem[];
+  next_cursor: string | null;
+}

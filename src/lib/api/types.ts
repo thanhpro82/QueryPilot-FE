@@ -20,6 +20,9 @@ import type {
   ErrorCode,
   ExecuteRequest,
   FeedbackRequest,
+  FewShotItem,
+  FewShotListStatus,
+  FewShotPage,
   LogPage,
   LowStockAlerts,
   Me,
@@ -76,6 +79,14 @@ export interface ApiClient {
   listUsers(): Promise<AdminUserList>;
   /** POST /admin/users → 201 tài khoản mới (BE #41) */
   createUser(body: CreateUserRequest): Promise<AdminUser>;
+  /** GET /admin/few-shot?status=&cursor= (BE #60) */
+  listFewShot(status: FewShotListStatus, cursor?: string | null): Promise<FewShotPage>;
+  /** POST /admin/few-shot/{id}/approve: chỉ pending → approved (tạo vector Qwen). */
+  approveFewShot(id: string): Promise<FewShotItem>;
+  /** POST /admin/few-shot/{id}/reject: chỉ pending → rejected. */
+  rejectFewShot(id: string): Promise<FewShotItem>;
+  /** PATCH /admin/few-shot/{id}: false tắt mẫu approved, true bật lại mẫu disabled (rollback 1 chạm). */
+  setFewShotVerified(id: string, isVerified: boolean): Promise<FewShotItem>;
   /** GET /admin/schema */
   getAdminSchema(): Promise<AdminSchemaList>;
   /** PATCH /admin/schema → bản ghi đã lưu */

@@ -12,6 +12,8 @@ import {
   type AdminUserList,
   type Conversation,
   type ConversationList,
+  type FewShotItem,
+  type FewShotPage,
   type LogPage,
   type LowStockAlerts,
   type Me,
@@ -120,6 +122,12 @@ export const realApi: ApiClient = {
     }),
   listUsers: () => requestJson<AdminUserList>("/admin/users"),
   createUser: (body) => requestJson<AdminUser>("/admin/users", { method: "POST", body }),
+  listFewShot: (status, cursor) =>
+    requestJson<FewShotPage>("/admin/few-shot", { query: { status, cursor: cursor ?? undefined } }),
+  approveFewShot: (id) => requestJson<FewShotItem>(`/admin/few-shot/${enc(id)}/approve`, { method: "POST" }),
+  rejectFewShot: (id) => requestJson<FewShotItem>(`/admin/few-shot/${enc(id)}/reject`, { method: "POST" }),
+  setFewShotVerified: (id, isVerified) =>
+    requestJson<FewShotItem>(`/admin/few-shot/${enc(id)}`, { method: "PATCH", body: { is_verified: isVerified } }),
   getAdminSchema: () => requestJson<AdminSchemaList>("/admin/schema"),
   patchAdminSchema: (body) =>
     requestJson<AdminSchemaItem>("/admin/schema", { method: "PATCH", body }),

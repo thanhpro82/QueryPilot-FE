@@ -83,3 +83,9 @@
 | Thành viên | Công việc thực hiện | Trạng thái | Đầu ra / Bằng chứng | Thời lượng |
 | :--- | :--- | :--- | :--- | :--- |
 | Nguyễn Tuấn Thành | Nâng cấp `UserMenu` hiển thị **Tên đậm ở trên + Email ở dưới + Badge vai trò** kèm nút sửa tên hiển thị (`PATCH /auth/me`), bổ sung ô Họ và tên tùy chọn tại `/admin/users`, và thêm **Chuông cảnh báo tồn kho thấp (`LowStockBell`)** trên thanh điều hướng kết nối `GET /alerts/low-stock` kèm nút điền nhanh câu hỏi vào `/chat`. | 🔍 Chờ review | `src/components/auth/UserMenu.tsx`, `src/components/auth/LowStockBell.tsx`, `src/components/auth/AppNav.tsx`, `src/components/admin/AdminUsersScreen.tsx`, `src/components/chat/ChatScreen.tsx`, `src/lib/auth/*`, `src/lib/api/*`, `src/types/api.ts` | 1h |
+
+## 2026-12-15 (Sprint 3: màn Admin Duyệt mẫu AI - FE #16)
+
+| Thành viên | Công việc thực hiện | Trạng thái | Đầu ra / Bằng chứng | Thời lượng |
+| :--- | :--- | :--- | :--- | :--- |
+| Lê Thị Ngọc Hân | [FE #16](https://github.com/thanhpro82/QueryPilot-FE/issues/16) theo [BE #60](https://github.com/thanhpro82/QueryPilot-BE/issues/60) và `api_spec.md` mục "Duyệt ví dụ SQL từ phản hồi": trang `/admin/few-shot` (mục **Duyệt mẫu AI**, chỉ Admin) với 3 tab Chờ duyệt / Đang dùng / Đã tắt; mỗi mẫu lấy **câu AI sẽ học** (`question_vi`) làm tiêu đề, kèm "Người dùng gõ (lượt cuối)" khi khác (luồng hỏi lại có `original_question` chỉ là "Năm nay", đã thử với BE thật), email người bấm 👍, nguồn, cờ đã rút 👍, mẫu gần giống kèm độ giống, SQL đầy đủ và tối đa 3 dòng kết quả mẫu; nút **Duyệt**, **Từ chối** (hỏi xác nhận vì không khôi phục được), công tắc tắt/bật lại 1 chạm; khóa bấm đúp; 409 `REVIEW_CONFLICT` báo và tải lại danh sách; thêm mã lỗi `REVIEW_CONFLICT`, `SERVICE_UNAVAILABLE` để giữ lời báo tiếng Việt của BE; mock: dữ liệu mẫu và lượt 👍 tạo mẫu chờ duyệt | 🔍 Ready for review | Nhánh `feat/admin-few-shot-review`. `npm run lint` sạch, `npm run build` thành công | 3h |
