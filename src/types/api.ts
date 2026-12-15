@@ -15,6 +15,36 @@ export interface Me {
   id: string;
   email: string;
   role: Role;
+  display_name?: string | null;
+}
+
+/** PATCH /auth/me → 200 Me */
+export interface ProfilePatchRequest {
+  display_name: string;
+}
+
+export interface LowStockCategory {
+  category: string;
+  low_stock_count: number;
+  out_of_stock_count: number;
+}
+
+export interface LowStockItem {
+  product_id: number;
+  product_name: string;
+  category: string;
+  warehouse_name: string;
+  stock_qty: number;
+}
+
+/** GET /alerts/low-stock → 200 */
+export interface LowStockAlerts {
+  threshold: number;
+  total_low_stock_products: number;
+  out_of_stock_products: number;
+  top_categories: LowStockCategory[];
+  sample_items: LowStockItem[];
+  checked_at: string;
 }
 
 /** GET /healthz → 200 */
@@ -311,6 +341,7 @@ export interface LogQuery {
 export interface AdminUser {
   id: string;
   email: string | null;
+  display_name?: string | null;
   role: Role | null;
   created_at: string | null;
   last_sign_in_at: string | null;
@@ -325,6 +356,7 @@ export interface CreateUserRequest {
   email: string;
   password: string;
   role: Role;
+  display_name?: string;
 }
 
 /** GET /logs?cursor= → 200; tối đa 50 dòng/trang, mới nhất trước. */

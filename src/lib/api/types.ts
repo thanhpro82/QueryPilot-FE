@@ -21,9 +21,11 @@ import type {
   ExecuteRequest,
   FeedbackRequest,
   LogPage,
+  LowStockAlerts,
   Me,
   PlanRequest,
   PlanResponse,
+  ProfilePatchRequest,
   ReviseRequest,
   Snapshot,
 } from "@/types/api";
@@ -35,6 +37,10 @@ export interface ApiClient {
 
   /** GET /auth/me */
   getMe(): Promise<Me>;
+  /** PATCH /auth/me */
+  updateProfile(body: ProfilePatchRequest): Promise<Me>;
+  /** GET /alerts/low-stock */
+  getLowStockAlerts(refresh?: boolean): Promise<LowStockAlerts>;
 
   /** POST /query/plan → 202 */
   plan(body: PlanRequest): Promise<PlanResponse>;

@@ -13,6 +13,7 @@ import {
   type Conversation,
   type ConversationList,
   type LogPage,
+  type LowStockAlerts,
   type Me,
   type PlanResponse,
   type Snapshot,
@@ -93,6 +94,11 @@ export const realApi: ApiClient = {
   mode: "real",
 
   getMe: () => requestJson<Me>("/auth/me"),
+  updateProfile: (body) => requestJson<Me>("/auth/me", { method: "PATCH", body }),
+  getLowStockAlerts: (refresh) =>
+    requestJson<LowStockAlerts>("/alerts/low-stock", {
+      query: refresh ? { refresh: "true" } : undefined,
+    }),
 
   plan: (body) => requestJson<PlanResponse>("/query/plan", { method: "POST", body }),
   getQuery: (queryId) => requestJson<Snapshot>(`/query/${enc(queryId)}`),

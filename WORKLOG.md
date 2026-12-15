@@ -77,3 +77,9 @@
 | Thành viên | Công việc thực hiện | Trạng thái | Đầu ra / Bằng chứng | Thời lượng |
 | :--- | :--- | :--- | :--- | :--- |
 | Lê Thị Ngọc Hân | [FE #18](https://github.com/thanhpro82/QueryPilot-FE/issues/18) Nút **Tải CSV** trên thanh tiêu đề "Bảng dữ liệu" (chỉ hiện khi có dòng): file UTF-8 có BOM để Excel đọc đúng tiếng Việt, escape dấu phẩy, ngoặc kép, xuống dòng theo RFC 4180, tiêu đề cột dùng nhãn tiếng Việt, giá trị giữ số thô để Excel tính được, chặn chèn công thức (ô bắt đầu bằng `=`, `+`, `-`, `@`), tên file `querypilot-YYYYMMDD-HHmm.csv`. Làm hoàn toàn ở FE, không đổi API | 🔍 Ready for review | Nhánh `feat/export-csv`. `npm run lint` sạch, `npm run build` thành công; chạy thử hàm `toCsv` bằng Node: BOM `EF BB BF`, escape và chặn công thức đúng | 1h |
+
+## 2026-12-14 (Sprint 3: Hồ sơ hiển thị Tên + Email & Chuông cảnh báo tồn kho thấp)
+
+| Thành viên | Công việc thực hiện | Trạng thái | Đầu ra / Bằng chứng | Thời lượng |
+| :--- | :--- | :--- | :--- | :--- |
+| Nguyễn Tuấn Thành | Nâng cấp `UserMenu` hiển thị **Tên đậm ở trên + Email ở dưới + Badge vai trò** kèm nút sửa tên hiển thị (`PATCH /auth/me`), bổ sung ô Họ và tên tùy chọn tại `/admin/users`, và thêm **Chuông cảnh báo tồn kho thấp (`LowStockBell`)** trên thanh điều hướng kết nối `GET /alerts/low-stock` kèm nút điền nhanh câu hỏi vào `/chat`. | 🔍 Chờ review | `src/components/auth/UserMenu.tsx`, `src/components/auth/LowStockBell.tsx`, `src/components/auth/AppNav.tsx`, `src/components/admin/AdminUsersScreen.tsx`, `src/components/chat/ChatScreen.tsx`, `src/lib/auth/*`, `src/lib/api/*`, `src/types/api.ts` | 1h |

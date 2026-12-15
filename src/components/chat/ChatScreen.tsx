@@ -187,11 +187,41 @@ export function ChatScreen({ userId }: { userId: string }) {
     }
   }, [routeId]);
 
-  // Câu đang gõ: khôi phục sau khi phiên hết hạn, chỉ cho đúng người dùng (B2, US-01 AC3).
-  const [text, setText] = useState(() => readDraft(userId));
-  const [restored, setRestored] = useState(() => text !== "");
+  // Câu đang gõ: ưu tiên câu gợi ý từ ?q= (chuông tồn kho), sau đó mới khôi phục bản nháp (B2, US-01 AC3).
+  const [text, setText] = useState(() => {
+    if (typeof window !== "undefined") {
+      const preset = new URLSearchParams(window.location.search).get("q")?.trim();
+      if (preset) return preset;
+    }
+    return readDraft(userId);
+  });
+  const [restored, setRestored] = useState(() => {
+    if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("q")?.trim()) {
+      return false;
+    }
+    return readDraft(userId) !== "";
+  });
   const textRef = useRef(text);
   useEffect(() => registerDraftSource(() => textRef.current), []);
+
+  // Làm sạch ?q= trên URL sau khi đã điền và nhận sự kiện điền nhanh khi đang đứng sẵn ở /chat.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (new URLSearchParams(window.location.search).has("q")) {
+      clearDraft();
+      router.replace(pathname);
+    }
+    function onPrefill(e: Event) {
+      const preset = (e as CustomEvent<string>).detail?.trim();
+      if (!preset) return;
+      textRef.current = preset;
+      setText(preset);
+      setRestored(false);
+      clearDraft();
+    }
+    window.addEventListener("querypilot:prefill", onPrefill);
+    return () => window.removeEventListener("querypilot:prefill", onPrefill);
+  }, [pathname, router]);
 
   function onTextChange(value: string) {
     textRef.current = value;
