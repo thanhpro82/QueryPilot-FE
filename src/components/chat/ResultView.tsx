@@ -1,7 +1,8 @@
 "use client";
 
-import { ChartColumn, Lightbulb, Minus, Table2, TrendingDown, TrendingUp } from "lucide-react";
+import { ChartColumn, Download, Lightbulb, Minus, Table2, TrendingDown, TrendingUp } from "lucide-react";
 import { useId, useMemo } from "react";
+import { Button } from "@/components/ui/Button";
 import {
   formatCell,
   formatLabel,
@@ -11,6 +12,7 @@ import {
   toChartNumber,
   type ColumnKind,
 } from "@/lib/columns";
+import { downloadCsv } from "@/lib/csv";
 import { EMPTY_RESULT_TEXT } from "@/lib/turn-ui";
 import type { CompletedSnapshot, FeedbackRating, QueryResult } from "@/types/api";
 import { AnswerSection } from "./AnswerSection";
@@ -220,6 +222,19 @@ export function ResultView({ snapshot, rating, feedbackPending, feedbackError, o
         id={`${uid}-table`}
         title={`Bảng dữ liệu (${rowCount} dòng)`}
         icon={<Table2 aria-hidden className="h-4 w-4" />}
+        aside={
+          // FE #18: chỉ hiện khi có dữ liệu; xuất đủ mọi dòng BE trả về (tối đa 1.000), không chỉ phần đang thấy.
+          !empty && (
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => downloadCsv(result.columns, result.rows)}
+              title="Tải bảng dữ liệu dạng CSV, mở được bằng Excel hoặc Google Sheets"
+            >
+              <Download aria-hidden className="h-4 w-4" /> Tải CSV
+            </Button>
+          )
+        }
         bare
       >
         {empty ? (

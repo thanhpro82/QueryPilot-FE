@@ -42,3 +42,4 @@
 - `2026-12-11 09:27` · `7fce0fb` (`fix/analyst-hide-revise`) **nghan** — fix(fe): ẩn Sửa SQL với Analyst, thẻ bị chặn dùng lời báo của BE (theo BE PR #39) · *6 file(s)*
 - `2026-12-11 09:41` · `6df8fe8` (`fix/analyst-hide-revise`) **nghan** — fix(fe): tắt thông báo Insight cho /chat bằng instant = false, tách layout client (#14) · *3 file(s)*
 - `2026-12-14 09:05` · `51ce76c` (`fix/analyst-hide-revise`) **nghan** — fix(fe): sửa 4 lỗi nhỏ từ E2E vòng 2: khóa bấm đúp, tiêu đề INVALID_REQUEST, chữ sửa theo vai trò, nhãn cột tiếng Việt (#17) · *6 file(s)*
+- `2026-12-14 09:26` · `8d2c649` (`feat/export-csv`) **nghan** — feat(fe): nút Tải CSV (UTF-8 BOM) trên bảng kết quả (#18) · *3 file(s)*
