@@ -83,3 +83,9 @@
 | Thành viên | Công việc thực hiện | Trạng thái | Đầu ra / Bằng chứng | Thời lượng |
 | :--- | :--- | :--- | :--- | :--- |
 | Nguyễn Tuấn Thành | Nâng cấp `UserMenu` hiển thị **Tên đậm ở trên + Email ở dưới + Badge vai trò** kèm nút sửa tên hiển thị (`PATCH /auth/me`), bổ sung ô Họ và tên tùy chọn tại `/admin/users`, và thêm **Chuông cảnh báo tồn kho thấp (`LowStockBell`)** trên thanh điều hướng kết nối `GET /alerts/low-stock` kèm nút điền nhanh câu hỏi vào `/chat`. | 🔍 Chờ review | `src/components/auth/UserMenu.tsx`, `src/components/auth/LowStockBell.tsx`, `src/components/auth/AppNav.tsx`, `src/components/admin/AdminUsersScreen.tsx`, `src/components/chat/ChatScreen.tsx`, `src/lib/auth/*`, `src/lib/api/*`, `src/types/api.ts` | 1h |
+
+## 2026-12-15 (Sprint 3: Cập nhật README Deliverables)
+
+| Thành viên | Công việc thực hiện | Trạng thái | Đầu ra / Bằng chứng | Thời lượng |
+| :--- | :--- | :--- | :--- | :--- |
+| Nguyễn Tuấn Thành | Cập nhật `README.md` theo hiện trạng Sprint 3: bổ sung Live Demo URL (Vercel + Render), Tech Stack thực tế (Next.js 16, Export CSV, Hồ sơ, Chuông tồn kho) và hướng dẫn chạy local (`npm install`, `.env.local`, `npm run dev/lint/build`). | 🔍 Chờ review | `README.md` | 0.2h |
