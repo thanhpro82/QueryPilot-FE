@@ -46,3 +46,4 @@
 - `2026-12-14 20:49` · `c4e820f` (`feat/profile-and-low-stock-alerts`) **Nguyễn Tuấn Thành** — feat(fe): nâng cấp hồ sơ hiển thị tên + email và thêm chuông cảnh báo tồn kho thấp · *12 file(s)*
 - `2026-12-15 19:46` · `506c0ac` (`feat/admin-few-shot-review`) **nghan** — feat(fe): màn Admin Duyệt mẫu AI từ phản hồi 👍, rollback 1 chạm (#16) · *11 file(s)*
 - `2026-12-15 22:11` · `29d180a` (`feat/admin-few-shot-review`) **nghan** — fix(admin): bỏ GET cũ ghi đè danh sách duyệt mẫu, thêm Vitest (#16) · *6 file(s)*
+- `2026-12-15 08:21` · `8c5a076` (`docs/update-readme-sprint3`) **Nguyễn Tuấn Thành** — docs(readme): cập nhật README Frontend theo hiện trạng Sprint 3 · *2 file(s)*
