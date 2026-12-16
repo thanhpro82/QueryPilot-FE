@@ -259,6 +259,14 @@ export function createLogItems(count = MOCK_LOG_COUNT): LogItem[] {
     const n = String(count - i).padStart(4, "0");
     return {
       query_id: `q-log-${n}`,
+      step_metrics: template.questionFrom === "A" ? [
+        { step: "planner", elapsed_ms: 480, gateway_calls: 1, usage_calls: 1, prompt_tokens: 950, completion_tokens: 62, cached_tokens: 512 },
+        { step: "rag", elapsed_ms: 115, gateway_calls: 1, usage_calls: 1, prompt_tokens: 21, completion_tokens: null, cached_tokens: null },
+        { step: "sql_generation", elapsed_ms: 1230, gateway_calls: 1, usage_calls: 1, prompt_tokens: 3850, completion_tokens: 158, cached_tokens: 2048 },
+        { step: "estimate", elapsed_ms: 301, gateway_calls: 0, usage_calls: 0, prompt_tokens: null, completion_tokens: null, cached_tokens: null },
+        { step: "execute", elapsed_ms: 967, gateway_calls: 0, usage_calls: 0, prompt_tokens: null, completion_tokens: null, cached_tokens: null },
+        { step: "insight", elapsed_ms: 732, gateway_calls: 1, usage_calls: 1, prompt_tokens: 650, completion_tokens: 104, cached_tokens: 0 },
+      ] : undefined,
       conversation_id: `c-log-${String(Math.floor((count - i) / 3)).padStart(4, "0")}`,
       user_id: user.id,
       user_email: user.email,

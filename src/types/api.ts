@@ -308,8 +308,20 @@ export interface FeedbackRequest {
 // Admin: nhật ký, schema, cấu hình
 // ---------------------------------------------------------------------------
 
-/** Một dòng GET /logs — 14 trường; giá trị chưa phát sinh là null. */
+export interface QueryStepMetric {
+  step: "planner" | "rag" | "sql_generation" | "sql_repair" | "estimate"
+    | "revise" | "execute" | "recover" | "insight";
+  elapsed_ms: number;
+  gateway_calls: number;
+  usage_calls: number;
+  prompt_tokens: number | null;
+  completion_tokens: number | null;
+  cached_tokens: number | null;
+}
+
+/** GET /logs, including legacy entries without telemetry. */
 export interface LogItem {
+  step_metrics?: QueryStepMetric[];
   query_id: string;
   conversation_id: string;
   user_id: string;
