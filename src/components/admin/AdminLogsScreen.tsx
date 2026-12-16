@@ -13,14 +13,10 @@ import { LogServerFilters } from "./LogServerFilters";
 import { LogSummaryCards } from "./LogSummaryCards";
 import { LogTable } from "./LogTable";
 
-/**
- * Trang Nhật ký sau khi tải trang đầu (US-18, US-19, US-20).
- * "Tải thêm" gửi nguyên next_cursor của trang trước, ẩn khi next_cursor = null (US-19 AC2).
- * Lỗi khi tải thêm: giữ dữ liệu đã tải, "Thử lại" gọi lại đúng cursor đó.
- */
 export function AdminLogsScreen({ firstPage }: { firstPage: LogPage }) {
-  const [items, setItems] = useState<LogItem[]>(firstPage.items);
-  const [nextCursor, setNextCursor] = useState<string | null>(firstPage.next_cursor);
+  const [pages, setPages] = useState([firstPage]);
+  const [pageIndex, setPageIndex] = useState(0);
+  const { items, next_cursor: nextCursor } = pages[pageIndex];
   const [loadingMore, setLoadingMore] = useState(false);
   const [moreError, setMoreError] = useState<string | null>(null);
   const [filter, setFilter] = useState<LogFilter>(EMPTY_LOG_FILTER);
@@ -42,14 +38,17 @@ export function AdminLogsScreen({ firstPage }: { firstPage: LogPage }) {
     };
   }, []);
 
+  const busy = reloading || loadingMore;
+
   const applyServerFilter = async (filter: LogQuery) => {
+    if (busy) return;
     setReloading(true);
     setReloadError(null);
     try {
       const page = await api.getLogs(null, filter);
       setServerFilter(filter);
-      setItems(page.items);
-      setNextCursor(page.next_cursor);
+      setPages([page]);
+      setPageIndex(0);
       setMoreError(null);
     } catch (error) {
       setReloadError(describeAdminError(error));
@@ -58,17 +57,21 @@ export function AdminLogsScreen({ firstPage }: { firstPage: LogPage }) {
     }
   };
 
-  const summary = useMemo(() => summarizeLogs(items), [items]);
+  const summary = useMemo(() => summarizeLogs(pages.flatMap((page) => page.items)), [pages]);
   const visible = useMemo(() => filterLogs(items, filter), [items, filter]);
 
-  const loadMore = async () => {
-    if (nextCursor === null || loadingMore) return;
-    setLoadingMore(true);
+  const nextPage = async () => {
+    if (busy || nextCursor === null) return;
     setMoreError(null);
+    if (pageIndex + 1 < pages.length) {
+      setPageIndex(pageIndex + 1);
+      return;
+    }
+    setLoadingMore(true);
     try {
       const page = await api.getLogs(nextCursor, serverFilter);
-      setItems((prev) => [...prev, ...page.items]);
-      setNextCursor(page.next_cursor);
+      setPages((prev) => [...prev, page]);
+      setPageIndex(pageIndex + 1);
     } catch (error) {
       setMoreError(describeAdminError(error));
     } finally {
@@ -78,7 +81,7 @@ export function AdminLogsScreen({ firstPage }: { firstPage: LogPage }) {
 
   return (
     <>
-      <LogServerFilters value={serverFilter} users={users} busy={reloading} onApply={(f) => void applyServerFilter(f)} />
+      <LogServerFilters value={serverFilter} users={users} busy={busy} onApply={(f) => void applyServerFilter(f)} />
       {reloadError && (
         <Alert tone="danger" title="Không lọc được nhật ký">
           {reloadError}
@@ -95,35 +98,38 @@ export function AdminLogsScreen({ firstPage }: { firstPage: LogPage }) {
         </p>
       ) : visible.length === 0 ? (
         <p className="rounded-lg border border-dashed border-zinc-300 px-4 py-8 text-center text-sm text-zinc-600 dark:border-zinc-700 dark:text-zinc-400">
-          Không có dòng nào khớp bộ lọc trong dữ liệu đã tải.
+          Không có dòng nào khớp bộ lọc trên trang này.
         </p>
       ) : (
         <LogTable items={visible} onView={setSelected} />
       )}
 
       {moreError && (
-        <Alert tone="danger" title="Không tải thêm được nhật ký">
+        <Alert tone="danger" title="Không tải được trang sau">
           <div className="flex flex-wrap items-center gap-3">
             <span>{moreError}</span>
-            <Button size="sm" variant="secondary" onClick={loadMore} disabled={loadingMore}>
+            <Button size="sm" variant="secondary" onClick={nextPage} disabled={busy}>
               Thử lại
             </Button>
           </div>
         </Alert>
       )}
 
-      <div className="flex items-center justify-center py-2">
-        {nextCursor !== null ? (
-          !moreError && (
-            <Button variant="secondary" onClick={loadMore} disabled={loadingMore}>
-              {loadingMore && <Spinner />}
-              {loadingMore ? "Đang tải…" : "Tải thêm"}
-            </Button>
-          )
-        ) : (
-          items.length > 0 && <p className="text-xs text-zinc-500 dark:text-zinc-400">Đã tải hết nhật ký.</p>
-        )}
-      </div>
+      {items.length > 0 && (
+        <nav aria-label="Phân trang nhật ký" className="flex flex-wrap items-center justify-center gap-3 py-2">
+          <Button size="sm" variant="secondary" disabled={busy || pageIndex === 0} onClick={() => {
+            setMoreError(null);
+            setPageIndex(pageIndex - 1);
+          }}>
+            Trang trước
+          </Button>
+          <span aria-live="polite" className="text-sm tabular-nums">Trang {pageIndex + 1}</span>
+          <Button size="sm" variant="secondary" onClick={nextPage} disabled={busy || nextCursor === null}>
+            {loadingMore && <Spinner />}
+            {loadingMore ? "Đang tải…" : "Trang sau"}
+          </Button>
+        </nav>
+      )}
 
       {selected && <LogDetailDialog item={selected} onClose={() => setSelected(null)} />}
     </>

@@ -102,3 +102,9 @@
 | Thành viên | Công việc thực hiện | Trạng thái | Đầu ra / Bằng chứng | Thời lượng |
 | --- | --- | --- | --- | --- |
 | Vũ | Hiển thị token và thời gian từng bước trong chi tiết lượt hỏi theo GET /logs | Đã kiểm tra local | npm run verify đạt, 4 test qua. Edge 1366 và 375 px, kiểm thử 8 bước giả lập. Lượt thật 6 bước khớp API, 10.694 token và 29,05 giây. | — |
+
+## 2026-12-16 · Phân trang Nhật ký Admin
+
+| Thành viên | Công việc thực hiện | Trạng thái | Đầu ra / Bằng chứng | Thời lượng |
+| --- | --- | --- | --- | --- |
+| Vũ | Đổi Tải thêm thành Trang trước, số trang và Trang sau. Giữ cursor theo bộ lọc. | Đã kiểm tra local | npm run verify đạt, gồm lint, 3 test và build. | — |

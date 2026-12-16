@@ -14,7 +14,7 @@ const ROLES: readonly Role[] = ["analyst", "admin"];
 const FIELD =
   "h-9 rounded-md border border-zinc-300 bg-white px-2 text-sm dark:border-zinc-700 dark:bg-zinc-900";
 
-/** Lọc nhanh trên dữ liệu đã tải. Lọc theo ngày và tài khoản chạy phía server (LogServerFilters). */
+/** Lọc nhanh trên trang hiện tại. Lọc theo ngày và tài khoản chạy phía server (LogServerFilters). */
 export function LogFilters({
   filter,
   onChange,
@@ -80,8 +80,7 @@ export function LogFilters({
         </Button>
       </div>
       <p className="text-xs text-zinc-500 dark:text-zinc-400" aria-live="polite">
-        Đang hiển thị {shown.toLocaleString("vi-VN")} / {loaded.toLocaleString("vi-VN")} dòng đã tải. Ô tìm kiếm chỉ áp
-        trên dữ liệu đã tải.
+        Đang hiển thị {shown.toLocaleString("vi-VN")} / {loaded.toLocaleString("vi-VN")} dòng trên trang này.
       </p>
     </section>
   );
