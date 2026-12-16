@@ -47,3 +47,4 @@
 - `2026-12-15 19:46` · `506c0ac` (`feat/admin-few-shot-review`) **nghan** — feat(fe): màn Admin Duyệt mẫu AI từ phản hồi 👍, rollback 1 chạm (#16) · *11 file(s)*
 - `2026-12-15 22:11` · `29d180a` (`feat/admin-few-shot-review`) **nghan** — fix(admin): bỏ GET cũ ghi đè danh sách duyệt mẫu, thêm Vitest (#16) · *6 file(s)*
 - `2026-12-15 08:21` · `8c5a076` (`docs/update-readme-sprint3`) **Nguyễn Tuấn Thành** — docs(readme): cập nhật README Frontend theo hiện trạng Sprint 3 · *2 file(s)*
+- `2026-12-16 20:58` · `2fbd021` (`feat/admin-query-metrics`) **Từ Hữu Minh Vũ** — feat(admin): hiển thị token và thời gian từng bước trong nhật ký · *8 file(s)*

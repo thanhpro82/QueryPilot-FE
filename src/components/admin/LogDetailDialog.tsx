@@ -7,6 +7,7 @@ import { STATUS_TONE } from "@/components/ui/status";
 import { formatUtc, roleLabelVi, STATUS_LABEL_VI } from "@/lib/admin-ui";
 import { EMPTY_DISPLAY, formatBytes, formatDateTime } from "@/lib/format";
 import type { LogItem } from "@/types/api";
+import { QueryStepMetrics } from "./QueryStepMetrics";
 import { ErrorCodeLabel, UserId } from "./LogTable";
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
@@ -20,7 +21,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 
 const dash = <span className="text-zinc-400">{EMPTY_DISPLAY}</span>;
 
-/** Chi tiết một dòng nhật ký: đủ 14 trường theo api_spec, SQL đầy đủ (Luồng 5 – xem chi tiết SQL). */
+/** Chi tiết một dòng nhật ký: SQL đầy đủ (Luồng 5 – xem chi tiết SQL). */
 export function LogDetailDialog({ item, onClose }: { item: LogItem; onClose: () => void }) {
   const dialogRef = useRef<HTMLDivElement>(null);
 
@@ -87,6 +88,7 @@ export function LogDetailDialog({ item, onClose }: { item: LogItem; onClose: () 
             </Field>
             <Field label="Mã job">{item.job_id ? <code className="text-xs">{item.job_id}</code> : dash}</Field>
           </dl>
+          <QueryStepMetrics steps={item.step_metrics} />
           <div className="mt-3 flex flex-col gap-1">
             <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">SQL (đã lọc thông tin nhạy cảm)</p>
             {item.sql ? (
