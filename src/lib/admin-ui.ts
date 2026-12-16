@@ -52,6 +52,8 @@ export const ERROR_LABEL_VI: Record<ErrorCode, string> = {
   COST_LIMIT: "Vượt trần chi phí",
   RATE_LIMITED: "Gửi quá nhanh",
   INTERNAL_ERROR: "Lỗi hệ thống",
+  REVIEW_CONFLICT: "Trạng thái mẫu đã đổi",
+  SERVICE_UNAVAILABLE: "Dịch vụ chưa sẵn sàng",
 };
 
 /** Mã lạ (BE trả mã chưa có trong api_spec) → "Lỗi khác", vẫn hiện mã gốc ở dạng nhỏ. */
@@ -101,12 +103,16 @@ export function describeAdminError(error: unknown): string {
       return error.message || "Bạn không có quyền thực hiện thao tác này.";
     case 404:
       return error.message || "Không tìm thấy dữ liệu cần cập nhật.";
+    case 409:
+      return error.message || "Dữ liệu đã thay đổi, vui lòng tải lại.";
     case 422:
       return error.message || "Dữ liệu gửi lên không hợp lệ.";
     case 429:
       return error.retryAfter !== undefined
         ? `Bạn đang gửi quá nhanh, vui lòng thử lại sau ${error.retryAfter} giây.`
         : "Bạn đang gửi quá nhanh, vui lòng thử lại sau.";
+    case 503:
+      return error.message || "Dịch vụ tạm thời chưa sẵn sàng, vui lòng thử lại sau.";
     default:
       return "Hệ thống gặp lỗi khi xử lý, vui lòng thử lại.";
   }

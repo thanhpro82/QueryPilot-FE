@@ -44,4 +44,6 @@
 - `2026-12-14 09:05` · `51ce76c` (`fix/analyst-hide-revise`) **nghan** — fix(fe): sửa 4 lỗi nhỏ từ E2E vòng 2: khóa bấm đúp, tiêu đề INVALID_REQUEST, chữ sửa theo vai trò, nhãn cột tiếng Việt (#17) · *6 file(s)*
 - `2026-12-14 09:26` · `8d2c649` (`feat/export-csv`) **nghan** — feat(fe): nút Tải CSV (UTF-8 BOM) trên bảng kết quả (#18) · *3 file(s)*
 - `2026-12-14 20:49` · `c4e820f` (`feat/profile-and-low-stock-alerts`) **Nguyễn Tuấn Thành** — feat(fe): nâng cấp hồ sơ hiển thị tên + email và thêm chuông cảnh báo tồn kho thấp · *12 file(s)*
+- `2026-12-15 19:46` · `506c0ac` (`feat/admin-few-shot-review`) **nghan** — feat(fe): màn Admin Duyệt mẫu AI từ phản hồi 👍, rollback 1 chạm (#16) · *11 file(s)*
+- `2026-12-15 22:11` · `29d180a` (`feat/admin-few-shot-review`) **nghan** — fix(admin): bỏ GET cũ ghi đè danh sách duyệt mẫu, thêm Vitest (#16) · *6 file(s)*
 - `2026-12-15 08:21` · `8c5a076` (`docs/update-readme-sprint3`) **Nguyễn Tuấn Thành** — docs(readme): cập nhật README Frontend theo hiện trạng Sprint 3 · *2 file(s)*

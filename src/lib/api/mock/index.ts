@@ -23,6 +23,7 @@ import {
   type ConversationSummary,
   type ErrorCode,
   type FeedbackRating,
+  type FewShotItem,
   type Me,
   type QueryResult,
   type Snapshot,
@@ -35,6 +36,7 @@ import {
   PROTECTED_COLUMN_IDS,
   LOG_USERS,
 } from "./admin-data";
+import { createFewShotItems } from "./few-shot-data";
 import { getAuthHooks } from "../http";
 import { getMockUser, setMockUser, takeNextMockError } from "./control";
 import { getScenario, matchScenario, type MockFlow, type MockScenario } from "./scenarios";
@@ -79,6 +81,9 @@ interface MockStore {
   schema: AdminSchemaItem[];
   logs: ReturnType<typeof createLogItems>;
   users: AdminUser[];
+  fewShot: FewShotItem[];
+  /** id mẫu → query_id của lượt 👍 đã tạo ra mẫu (BE lưu ở cột origin_query_id, không trả cho FE). */
+  fewShotOrigin: Map<string, string>;
 }
 
 let store: MockStore = createStore();
@@ -99,6 +104,8 @@ function createStore(): MockStore {
       created_at: new Date(Date.UTC(2026, 11, 1 + i)).toISOString(),
       last_sign_in_at: null,
     })),
+    fewShot: createFewShotItems(),
+    fewShotOrigin: new Map(),
   };
   return fresh;
 }
@@ -466,6 +473,83 @@ function applySettingsPatch(current: AdminSettings, body: AdminSettingsPatch): A
 
 const LOG_CURSOR_PREFIX = "mock-cursor-";
 
+// ---------------------------------------------------------------------------
+// Duyệt mẫu AI (BE #60, FE #16): cùng luật chuyển trạng thái với BE few_shot.py
+// ---------------------------------------------------------------------------
+
+const FEW_SHOT_PAGE_SIZE = 50;
+const FEW_SHOT_CURSOR_PREFIX = "mock-fs-";
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function cloneFewShot(item: FewShotItem): FewShotItem {
+  return {
+    ...item,
+    similar_example: item.similar_example ? { ...item.similar_example } : null,
+    sample_rows: item.sample_rows.map((row) => ({ ...row })),
+  };
+}
+
+/** Chuyển trạng thái khi đúng trạng thái trước; sai → 409 REVIEW_CONFLICT như BE. */
+function reviewFewShot(
+  id: string,
+  before: FewShotItem["status"],
+  updates: Partial<Pick<FewShotItem, "status" | "is_verified" | "approved_by">>,
+): FewShotItem {
+  if (!UUID_RE.test(id)) invalid("Mã mẫu không hợp lệ.");
+  const item = store.fewShot.find((x) => x.id === id);
+  if (!item) fail(404, "NOT_FOUND", "Không tìm thấy mẫu.");
+  if (item.status !== before) {
+    fail(409, "REVIEW_CONFLICT", "Trạng thái mẫu đã thay đổi hoặc không hợp lệ. Vui lòng tải lại.");
+  }
+  Object.assign(item, updates, { updated_at: new Date().toISOString() });
+  return cloneFewShot(item);
+}
+
+/** UUID giả cho mẫu mới (mock chạy trên trình duyệt, crypto.randomUUID có sẵn). */
+function mockUuid(): string {
+  return typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `00000000-0000-4000-8000-${String(Date.now()).slice(-12).padStart(12, "0")}`;
+}
+
+/**
+ * 👍 trên câu trả lời completed có dữ liệu → tạo mẫu pending (BE #60 lớp 1: không tự vào RAG).
+ * SQL trùng (so sánh sau khi gộp khoảng trắng) không tạo mẫu mới.
+ */
+function proposeFewShot(record: QueryRecord, email: string): void {
+  if (!record.sql || !record.result || record.result.rows.length === 0) return;
+  const normalized = record.sql.replace(/\s+/g, " ").trim().toLowerCase();
+  const duplicate = store.fewShot.find((x) => x.sql_query.replace(/\s+/g, " ").trim().toLowerCase() === normalized);
+  if (duplicate) {
+    if (store.fewShotOrigin.get(duplicate.id) === record.queryId) duplicate.feedback_withdrawn = false;
+    return;
+  }
+  const id = mockUuid();
+  store.fewShotOrigin.set(id, record.queryId);
+  store.fewShot.push({
+    id,
+    original_question: record.question,
+    question_vi: record.question,
+    sql_query: record.sql,
+    source: "feedback",
+    status: "pending",
+    is_verified: false,
+    created_by_email: email,
+    feedback_withdrawn: false,
+    similar_example: null,
+    sample_rows: record.result.rows.slice(0, 3).map((row) => ({ ...row })),
+    approved_by: null,
+    updated_at: new Date().toISOString(),
+  });
+}
+
+/** Đổi 👍 thành 👎: đánh dấu đã rút lượt thích, không tự tắt mẫu đã duyệt (api_spec). */
+function withdrawFewShot(queryId: string): void {
+  for (const item of store.fewShot) {
+    if (store.fewShotOrigin.get(item.id) === queryId) item.feedback_withdrawn = true;
+  }
+}
+
 export const mockApi: ApiClient = {
   mode: "mock",
 
@@ -658,7 +742,7 @@ export const mockApi: ApiClient = {
   },
 
   async sendFeedback(body) {
-    await enter();
+    const user = await enter();
     const record = getRecord(body.query_id);
     if (body.rating !== "up" && body.rating !== "down") invalid("Đánh giá phải là up hoặc down.");
     if (record.snapshot.status !== "completed") {
@@ -666,6 +750,8 @@ export const mockApi: ApiClient = {
       invalid("Chỉ đánh giá được câu trả lời đã hoàn thành.");
     }
     store.feedback.set(record.queryId, body.rating);
+    if (body.rating === "up") proposeFewShot(record, user.email);
+    else withdrawFewShot(record.queryId);
   },
 
   async getLogs(cursor, filter) {
@@ -757,6 +843,45 @@ export const mockApi: ApiClient = {
       ],
       checked_at: new Date().toISOString(),
     };
+  },
+
+  async listFewShot(status, cursor) {
+    await enterAdmin();
+    if (status !== "pending" && status !== "approved" && status !== "disabled") {
+      invalid("Trạng thái lọc chỉ được là pending, approved hoặc disabled.");
+    }
+    const items = store.fewShot
+      .filter((item) => item.status === status)
+      .sort((a, b) => b.updated_at.localeCompare(a.updated_at) || b.id.localeCompare(a.id));
+    let offset = 0;
+    if (cursor) {
+      const parsed = cursor.startsWith(FEW_SHOT_CURSOR_PREFIX) ? Number(cursor.slice(FEW_SHOT_CURSOR_PREFIX.length)) : NaN;
+      if (!Number.isSafeInteger(parsed) || parsed < 0) invalid("Con trỏ không hợp lệ.");
+      offset = parsed;
+    }
+    const next = offset + FEW_SHOT_PAGE_SIZE;
+    return {
+      items: items.slice(offset, next).map(cloneFewShot),
+      next_cursor: next < items.length ? `${FEW_SHOT_CURSOR_PREFIX}${next}` : null,
+    };
+  },
+
+  async approveFewShot(id) {
+    const user = await enterAdmin();
+    return reviewFewShot(id, "pending", { status: "approved", is_verified: true, approved_by: user.id });
+  },
+
+  async rejectFewShot(id) {
+    await enterAdmin();
+    return reviewFewShot(id, "pending", { status: "rejected", is_verified: false });
+  },
+
+  async setFewShotVerified(id, isVerified) {
+    const user = await enterAdmin();
+    if (typeof isVerified !== "boolean") invalid("is_verified phải là true hoặc false.");
+    return isVerified
+      ? reviewFewShot(id, "disabled", { status: "approved", is_verified: true, approved_by: user.id })
+      : reviewFewShot(id, "approved", { status: "disabled", is_verified: false });
   },
 
   async getAdminSchema() {

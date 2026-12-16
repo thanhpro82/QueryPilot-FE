@@ -55,6 +55,8 @@ export function defaultCodeForStatus(status: number): ErrorCode {
       return "INVALID_REQUEST";
     case 429:
       return "RATE_LIMITED";
+    case 503:
+      return "SERVICE_UNAVAILABLE";
     default:
       return "INTERNAL_ERROR";
   }
@@ -71,6 +73,8 @@ export const DEFAULT_ERROR_MESSAGES: Record<ErrorCode, string> = {
   COST_LIMIT: "Truy vấn vượt giới hạn dung lượng quét cho phép.",
   RATE_LIMITED: "Bạn đang gửi quá nhanh, vui lòng thử lại sau.",
   INTERNAL_ERROR: "Hệ thống gặp lỗi khi xử lý, vui lòng thử lại.",
+  REVIEW_CONFLICT: "Trạng thái mẫu đã thay đổi, vui lòng tải lại.",
+  SERVICE_UNAVAILABLE: "Dịch vụ tạm thời chưa sẵn sàng, vui lòng thử lại sau.",
 };
 
 function isErrorCode(value: unknown): value is ErrorCode {
