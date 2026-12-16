@@ -104,6 +104,8 @@ const KPI_COLUMNS: Record<string, KpiColumn> = {
 const MEASURE_LABELS: Record<string, string> = {
   thay_doi_pct: "Thay đổi (%)",
   chenh_lech_so_phien: "Chênh lệch số phiên",
+  // L2 (UAT #62).
+  so_luong_san_pham: "Số lượng sản phẩm",
 };
 
 /** Doanh thu theo từng năm khi so sánh 2 năm (few-shot FS27): `doanh_thu_2024_usd` → "Doanh thu thuần 2024 (USD)". */
@@ -138,6 +140,8 @@ const DIMENSION_LABELS: Record<string, string> = {
   ten_san_pham: "Sản phẩm",
   product_id: "Mã sản phẩm",
   hang: "Hạng",
+  // L2 (UAT #62).
+  danh_muc: "Danh mục",
 };
 
 /** Số dòng tối đa BE trả cho một kết quả. */

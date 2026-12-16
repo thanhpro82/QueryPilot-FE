@@ -114,10 +114,11 @@ async function clearSession(reason: "expired" | "signed_out" | null): Promise<vo
   const supabase = getSupabase();
   if (supabase) {
     try {
-      // Hết hạn: chỉ xóa phiên cục bộ (token cũ có thể đã hỏng). Tự đăng xuất: thu hồi cả refresh token.
-      await supabase.auth.signOut({ scope: reason === "signed_out" ? "global" : "local" });
+      // L1 (UAT #62): scope "local" xóa phiên trên trình duyệt trước, rồi mới gọi máy chủ thu hồi refresh token
+      // của phiên này. Scope "global" làm ngược lại: tải lại trang trong lúc chờ, hoặc mạng lỗi, vẫn còn đăng nhập.
+      await supabase.auth.signOut({ scope: "local" });
     } catch {
-      // mạng lỗi: phiên cục bộ vẫn đã bị supabase-js xóa
+      // mạng lỗi: phiên trên trình duyệt đã bị xóa trước khi gửi yêu cầu
     }
   }
 }
