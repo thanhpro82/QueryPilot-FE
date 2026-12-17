@@ -108,3 +108,9 @@
 | Thành viên | Công việc thực hiện | Trạng thái | Đầu ra / Bằng chứng | Thời lượng |
 | --- | --- | --- | --- | --- |
 | Vũ | Đổi Tải thêm thành Trang trước, số trang và Trang sau. Giữ cursor theo bộ lọc. | Đã kiểm tra local | npm run verify đạt, gồm lint, 3 test và build. | — |
+
+## 17/12/2026 · Nhật ký Admin
+
+| Thành viên | Công việc thực hiện | Trạng thái | Đầu ra / Bằng chứng | Thời lượng |
+| --- | --- | --- | --- | --- |
+| Vũ | Tiếp nối FE #25, chọn 10, 25 hoặc 50 dòng và chuyển trang theo số. | Đã kiểm tra local | npm run verify đạt 6 test, lint và build. [Chrome 620 và 294 px với dữ liệu mẫu](docs/reports/admin-pagination-2026-12-17.png). | — |

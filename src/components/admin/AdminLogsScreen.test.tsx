@@ -49,3 +49,33 @@ it("navigates with cursors, retries errors and resets the pages after applying f
   expect(button("Trang trước").disabled).toBe(true);
   expect(mocks.getLogs).toHaveBeenLastCalledWith(null, {});
 });
+
+it("splits cached batches, resets on resize and only enables the last page once known", async () => {
+  mocks.listUsers.mockResolvedValue({ items: [] });
+  mocks.getLogs.mockResolvedValueOnce({ items: [row(51), row(52)], next_cursor: null });
+  render(<AdminLogsScreen firstPage={{
+    items: Array.from({ length: 50 }, (_, i) => row(i + 1)), next_cursor: "after50",
+  }} />);
+
+  expect(button("Trang cuối").disabled).toBe(true);
+  fireEvent.click(button("Trang 3"));
+  expect(screen.getByText("Câu hỏi 21")).toBeTruthy();
+  expect(screen.queryByText("Câu hỏi 31")).toBeNull();
+  expect(button("Trang 3").getAttribute("aria-current")).toBe("page");
+  const size = screen.getByLabelText("Số dòng mỗi trang");
+  fireEvent.change(size, { target: { value: "25" } });
+  expect(screen.getByText("Câu hỏi 25")).toBeTruthy();
+  expect(button("Trang đầu").disabled).toBe(true);
+  fireEvent.click(button("Trang sau"));
+  expect(screen.getByText("Câu hỏi 26")).toBeTruthy();
+  expect(mocks.getLogs).not.toHaveBeenCalled();
+  fireEvent.click(button("Trang sau"));
+  await screen.findByText("51–52 trên 52 dòng");
+  expect(mocks.getLogs).toHaveBeenCalledWith("after50", {});
+  fireEvent.change(size, { target: { value: "50" } });
+  fireEvent.click(button("Trang cuối"));
+  expect(screen.getByText("Câu hỏi 52")).toBeTruthy();
+  fireEvent.click(button("Trang đầu"));
+  expect(screen.getByText("Câu hỏi 1")).toBeTruthy();
+  expect(mocks.getLogs).toHaveBeenCalledTimes(1);
+});
