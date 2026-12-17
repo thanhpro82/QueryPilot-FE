@@ -49,5 +49,7 @@
 - `2026-12-15 08:21` · `8c5a076` (`docs/update-readme-sprint3`) **Nguyễn Tuấn Thành** — docs(readme): cập nhật README Frontend theo hiện trạng Sprint 3 · *2 file(s)*
 - `2026-12-16 20:58` · `2fbd021` (`feat/admin-query-metrics`) **Từ Hữu Minh Vũ** — feat(admin): hiển thị token và thời gian từng bước trong nhật ký · *8 file(s)*
 - `2026-12-16 21:36` · `c56c741` (`HEAD`) **Từ Hữu Minh Vũ** — feat(admin): phân trang nhật ký lượt hỏi · *5 file(s)*
+- `2026-12-17 06:07` · `35279b7` (`fix/logout-and-column-labels`) **nghan** — fix(fe): xóa phiên cục bộ trước khi thu hồi khi đăng xuất, thêm nhãn cột danh_muc và so_luong_san_pham (L1, L2 của UAT #62) · *5 file(s)*
+- `2026-12-17 08:25` · `ede1daa` (`feat/logs-reload-button`) **nghan** — feat(admin): thêm nút Tải lại cho màn Nhật ký · *4 file(s)*
 - `2026-12-17 08:09` · `7018257` (`feat/admin-log-pagination-controls`) **Từ Hữu Minh Vũ** — feat(admin): chọn số dòng và chuyển trang nhật ký theo kích thước màn hình · *7 file(s)*
 - `2026-12-17 09:26` · `48a85f7` (`feat/admin-log-pagination-controls`) **Từ Hữu Minh Vũ** — feat(admin): làm mới nhật ký theo bộ lọc đang áp dụng · *6 file(s)*

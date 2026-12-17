@@ -1,5 +1,6 @@
 "use client";
 
+import { RefreshCw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
@@ -101,9 +102,14 @@ export function AdminLogsScreen({ firstPage }: { firstPage: LogPage }) {
         value={serverFilter}
         users={users}
         busy={busy}
-        refreshing={reloading === "refresh"}
         onApply={loadFirstPage}
-        onRefresh={() => loadFirstPage()}
+        trailing={
+          <Button size="sm" variant="secondary" disabled={busy}
+            aria-busy={reloading === "refresh"} onClick={() => loadFirstPage()}>
+            <RefreshCw aria-hidden="true" className={reloading === "refresh" ? "size-4 motion-safe:animate-spin" : "size-4"} />
+            {reloading === "refresh" ? "Đang tải…" : "Tải lại"}
+          </Button>
+        }
       />
       {reloadError && (
         <Alert tone="danger" title="Không tải được nhật ký">

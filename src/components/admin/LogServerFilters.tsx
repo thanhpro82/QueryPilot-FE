@@ -1,7 +1,6 @@
 "use client";
 
-import { RefreshCw } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import type { AdminUser, LogQuery } from "@/types/api";
 
@@ -11,22 +10,21 @@ const LABEL = "flex flex-col gap-1 text-xs font-medium text-zinc-600 dark:text-z
 
 /**
  * Lọc phía server (BE #40): khoảng ngày theo giờ Việt Nam (đến ngày tính trọn ngày) và tài khoản.
- * Làm mới dùng bộ lọc đã áp dụng; danh sách tài khoản lấy từ GET /admin/users.
+ * Bấm "Áp dụng" mới gọi lại trang đầu; danh sách tài khoản lấy từ GET /admin/users.
  */
 export function LogServerFilters({
   value,
   users,
   busy,
-  refreshing,
-  onRefresh,
   onApply,
+  trailing,
 }: {
   value: LogQuery;
   users: readonly AdminUser[];
   busy: boolean;
-  refreshing: boolean;
-  onRefresh: () => void;
   onApply: (filter: LogQuery) => void;
+  /** Nút đặt cuối hàng, đẩy sát mép phải (ví dụ "Tải lại"). */
+  trailing?: ReactNode;
 }) {
   const [from, setFrom] = useState(value.from ?? "");
   const [to, setTo] = useState(value.to ?? "");
@@ -76,11 +74,7 @@ export function LogServerFilters({
         >
           Bỏ lọc ngày và tài khoản
         </Button>
-        <Button size="sm" variant="secondary" className="sm:ml-auto" disabled={busy}
-          aria-busy={refreshing} onClick={onRefresh}>
-          <RefreshCw aria-hidden="true" className={refreshing ? "size-4 motion-safe:animate-spin" : "size-4"} />
-          {refreshing ? "Đang làm mới…" : "Làm mới nhật ký"}
-        </Button>
+        {trailing && <div className="sm:ml-auto">{trailing}</div>}
       </div>
       {invalidRange && (
         <p className="text-xs text-red-600 dark:text-red-400" role="alert">
