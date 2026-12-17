@@ -79,3 +79,44 @@ it("splits cached batches, resets on resize and only enables the last page once 
   expect(screen.getByText("Câu hỏi 1")).toBeTruthy();
   expect(mocks.getLogs).toHaveBeenCalledTimes(1);
 });
+
+it("refreshes with the applied filters and replaces cached pages only after success", async () => {
+  mocks.listUsers.mockResolvedValue({ items: [] });
+  mocks.getLogs
+    .mockResolvedValueOnce(page(2, "old"))
+    .mockResolvedValueOnce(page(3))
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValueOnce(page(4, "fresh"))
+    .mockResolvedValueOnce(page(5));
+  render(<AdminLogsScreen firstPage={page(1)} />);
+  const date = screen.getByLabelText("Từ ngày");
+  fireEvent.change(date, { target: { value: "2026-12-10" } });
+  fireEvent.click(button("Áp dụng"));
+  await screen.findByText("Câu hỏi 2");
+  fireEvent.change(screen.getByLabelText("Số dòng mỗi trang"), { target: { value: "25" } });
+  fireEvent.click(button("Trang sau"));
+  await screen.findByText("Câu hỏi 3");
+  fireEvent.change(date, { target: { value: "2026-12-12" } });
+  const refresh = button("Làm mới nhật ký");
+  fireEvent.click(refresh);
+  expect(refresh.disabled).toBe(true);
+  expect(button("Trang trước").disabled).toBe(true);
+  await screen.findByText("Không tải được nhật ký");
+  expect(screen.getByText("Câu hỏi 3")).toBeTruthy();
+  fireEvent.click(refresh);
+  await screen.findByText("Câu hỏi 4");
+  expect(mocks.getLogs).toHaveBeenLastCalledWith(null, { from: "2026-12-10" });
+  expect(screen.getByDisplayValue("25")).toBeTruthy();
+  expect(button("Trang trước").disabled).toBe(true);
+  fireEvent.click(button("Trang sau"));
+  await screen.findByText("Câu hỏi 5");
+  expect(mocks.getLogs).toHaveBeenLastCalledWith("fresh", { from: "2026-12-10" });
+});
+
+it("can refresh an empty log", async () => {
+  mocks.listUsers.mockResolvedValue({ items: [] });
+  mocks.getLogs.mockResolvedValueOnce(page(1));
+  render(<AdminLogsScreen firstPage={{ items: [], next_cursor: null }} />);
+  fireEvent.click(button("Làm mới nhật ký"));
+  await screen.findByText("Câu hỏi 1");
+});

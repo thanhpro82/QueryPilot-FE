@@ -37,7 +37,7 @@ export function AdminLogsScreen({ firstPage }: { firstPage: LogPage }) {
   const [selected, setSelected] = useState<LogItem | null>(null);
   const [serverFilter, setServerFilter] = useState<LogQuery>({});
   const [users, setUsers] = useState<AdminUser[]>([]);
-  const [reloading, setReloading] = useState(false);
+  const [reloading, setReloading] = useState<"filter" | "refresh" | null>(null);
   const [reloadError, setReloadError] = useState<string | null>(null);
 
   // Danh sách tài khoản cho ô lọc; lỗi thì ô lọc chỉ còn "Tất cả tài khoản".
@@ -52,22 +52,23 @@ export function AdminLogsScreen({ firstPage }: { firstPage: LogPage }) {
     };
   }, []);
 
-  const busy = reloading || loadingMore;
+  const busy = reloading !== null || loadingMore;
 
-  const applyServerFilter = async (filter: LogQuery) => {
+  const loadFirstPage = async (filter?: LogQuery) => {
     if (busy) return;
-    setReloading(true);
+    setReloading(filter ? "filter" : "refresh");
+    const query = filter ?? serverFilter;
+    setMoreError(null);
     setReloadError(null);
     try {
-      const page = await api.getLogs(null, filter);
-      setServerFilter(filter);
+      const page = await api.getLogs(null, query);
+      setServerFilter(query);
       setPages([page]);
       setPageIndex(0);
-      setMoreError(null);
     } catch (error) {
       setReloadError(describeAdminError(error));
     } finally {
-      setReloading(false);
+      setReloading(null);
     }
   };
 
@@ -96,9 +97,16 @@ export function AdminLogsScreen({ firstPage }: { firstPage: LogPage }) {
 
   return (
     <>
-      <LogServerFilters value={serverFilter} users={users} busy={busy} onApply={(f) => void applyServerFilter(f)} />
+      <LogServerFilters
+        value={serverFilter}
+        users={users}
+        busy={busy}
+        refreshing={reloading === "refresh"}
+        onApply={loadFirstPage}
+        onRefresh={() => loadFirstPage()}
+      />
       {reloadError && (
-        <Alert tone="danger" title="Không lọc được nhật ký">
+        <Alert tone="danger" title="Không tải được nhật ký">
           {reloadError}
         </Alert>
       )}
