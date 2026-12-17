@@ -133,4 +133,4 @@
 
 | Thành viên | Công việc thực hiện | Trạng thái | Đầu ra / Bằng chứng | Thời lượng |
 | --- | --- | --- | --- | --- |
-| Lê Thị Ngọc Hân | Thêm nhãn cho 2 biến thể cột QA gặp: `so_san_pham` → "Số sản phẩm", `so_luong_san_pham_hien_co` → "Số lượng sản phẩm hiện có". Cột chưa có nhãn: bỏ dấu gạch dưới, viết hoa chữ đầu thay vì hiện tên kỹ thuật | Đã kiểm tra local | Thêm 2 test vào `columns.test.ts`. `npm test` 11 test qua, lint sạch, build đạt | — |
+| Lê Thị Ngọc Hân | Thêm nhãn cho 2 biến thể cột QA gặp: `so_san_pham` → "Số sản phẩm", `so_luong_san_pham_hien_co` → "Số lượng sản phẩm hiện có". Cột chưa có nhãn: bỏ dấu gạch dưới, viết hoa chữ đầu thay vì hiện tên kỹ thuật | Đã kiểm tra local | Thêm 2 test vào `columns.test.ts`. `npm test` 15 test qua sau khi rebase lên `develop`, lint sạch, build đạt | — |
