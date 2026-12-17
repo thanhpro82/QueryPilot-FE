@@ -49,3 +49,29 @@ it("navigates with cursors, retries errors and resets the pages after applying f
   expect(button("Trang trước").disabled).toBe(true);
   expect(mocks.getLogs).toHaveBeenLastCalledWith(null, {});
 });
+
+it("reloads the first page with the applied filter and keeps the old rows when reloading fails", async () => {
+  mocks.listUsers.mockResolvedValue({ items: [] });
+  mocks.getLogs.mockResolvedValueOnce(page(2));
+  render(<AdminLogsScreen firstPage={page(1, "opaque-page-2")} />);
+
+  fireEvent.click(button("Trang sau"));
+  await screen.findByText("Câu hỏi 2");
+
+  fireEvent.change(screen.getByLabelText("Từ ngày"), { target: { value: "2026-12-01" } });
+  mocks.getLogs.mockResolvedValueOnce(page(3, "opaque-page-4"));
+  fireEvent.click(button("Áp dụng"));
+  await screen.findByText("Câu hỏi 3");
+
+  mocks.getLogs.mockRejectedValueOnce(new Error("offline"));
+  fireEvent.click(button("Tải lại"));
+  await screen.findByText("Không tải được nhật ký");
+  expect(screen.getByText("Câu hỏi 3")).toBeTruthy();
+
+  mocks.getLogs.mockResolvedValueOnce(page(5));
+  fireEvent.click(button("Tải lại"));
+  await screen.findByText("Câu hỏi 5");
+  expect(screen.queryByText("Không tải được nhật ký")).toBeNull();
+  expect(screen.getByText("Trang 1")).toBeTruthy();
+  expect(mocks.getLogs).toHaveBeenLastCalledWith(null, { from: "2026-12-01", to: undefined, user_id: undefined });
+});
