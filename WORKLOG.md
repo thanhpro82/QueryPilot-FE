@@ -120,3 +120,11 @@
 | Thành viên | Công việc thực hiện | Trạng thái | Đầu ra / Bằng chứng | Thời lượng |
 | --- | --- | --- | --- | --- |
 | Lê Thị Ngọc Hân | Thêm nút "Tải lại" cuối hàng lọc ngày và tài khoản. Bấm sẽ lấy lại trang đầu với bộ lọc đang áp dụng và về Trang 1. Lỗi thì giữ bảng cũ, báo "Không tải được nhật ký" | Đã kiểm tra local | Thêm 1 test trong `AdminLogsScreen.test.tsx`, test fail trước khi sửa. `npm test` 10 test qua, lint sạch, build đạt. Đã xem giao diện ở chế độ mock | — |
+
+## 17/12/2026 · Nhật ký Admin
+
+| Thành viên | Công việc thực hiện | Trạng thái | Đầu ra / Bằng chứng | Thời lượng |
+| --- | --- | --- | --- | --- |
+| Vũ | Tiếp nối FE #25, chọn 10, 25 hoặc 50 dòng và chuyển trang theo số. | Đã kiểm tra local | npm run verify đạt 6 test, lint và build. [Chrome 620 và 294 px với dữ liệu mẫu](docs/reports/admin-pagination-2026-12-17.png). | — |
+| Vũ | FE #27 · Thêm nút Làm mới nhật ký, giữ bộ lọc và số dòng, tải lại trang đầu. | Đã kiểm tra local | npm run verify đạt lint, 8 test và build. Kiểm tra bảng trống, tải lỗi và thay cursor khi tải thành công. | — |
+| Vũ | Đồng bộ FE #27 với #28, dùng một nút Tải lại với phân trang. | Đã kiểm tra local | npm run verify đạt lint, 13 test gồm 5 test nhật ký và build. | — |

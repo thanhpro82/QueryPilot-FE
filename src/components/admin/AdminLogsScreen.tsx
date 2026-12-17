@@ -1,9 +1,10 @@
 "use client";
 
+import { RefreshCw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
-import { Spinner } from "@/components/ui/Spinner";
+import { LogPagination } from "./LogPagination";
 import { api } from "@/lib/api";
 import { describeAdminError, EMPTY_LOG_FILTER, filterLogs, summarizeLogs, type LogFilter } from "@/lib/admin-ui";
 import type { AdminUser, LogItem, LogPage, LogQuery } from "@/types/api";
@@ -16,14 +17,28 @@ import { LogTable } from "./LogTable";
 export function AdminLogsScreen({ firstPage }: { firstPage: LogPage }) {
   const [pages, setPages] = useState([firstPage]);
   const [pageIndex, setPageIndex] = useState(0);
-  const { items, next_cursor: nextCursor } = pages[pageIndex];
+  const [pageSize, setPageSize] = useState(10);
+  const nextCursor = pages[pages.length - 1].next_cursor;
+  const rows = useMemo(() => pages.flatMap((page) => page.items), [pages]);
+  // Each opaque cursor starts a new batch, even if the previous batch was short.
+  const offsets = useMemo(() => {
+    const starts: number[] = [];
+    let offset = 0;
+    for (const page of pages) {
+      for (let i = 0; i < page.items.length; i += pageSize) starts.push(offset + i);
+      offset += page.items.length;
+    }
+    return starts;
+  }, [pages, pageSize]);
+  const start = offsets[pageIndex] ?? 0;
+  const items = rows.slice(start, offsets[pageIndex + 1]);
   const [loadingMore, setLoadingMore] = useState(false);
   const [moreError, setMoreError] = useState<string | null>(null);
   const [filter, setFilter] = useState<LogFilter>(EMPTY_LOG_FILTER);
   const [selected, setSelected] = useState<LogItem | null>(null);
   const [serverFilter, setServerFilter] = useState<LogQuery>({});
   const [users, setUsers] = useState<AdminUser[]>([]);
-  const [reloading, setReloading] = useState(false);
+  const [reloading, setReloading] = useState<"filter" | "refresh" | null>(null);
   const [reloadError, setReloadError] = useState<string | null>(null);
 
   // Danh sách tài khoản cho ô lọc; lỗi thì ô lọc chỉ còn "Tất cả tài khoản".
@@ -38,40 +53,42 @@ export function AdminLogsScreen({ firstPage }: { firstPage: LogPage }) {
     };
   }, []);
 
-  const busy = reloading || loadingMore;
+  const busy = reloading !== null || loadingMore;
 
-  const applyServerFilter = async (filter: LogQuery) => {
+  const loadFirstPage = async (filter?: LogQuery) => {
     if (busy) return;
-    setReloading(true);
+    setReloading(filter ? "filter" : "refresh");
+    const query = filter ?? serverFilter;
+    setMoreError(null);
     setReloadError(null);
     try {
-      const page = await api.getLogs(null, filter);
-      setServerFilter(filter);
+      const page = await api.getLogs(null, query);
+      setServerFilter(query);
       setPages([page]);
       setPageIndex(0);
-      setMoreError(null);
     } catch (error) {
       setReloadError(describeAdminError(error));
     } finally {
-      setReloading(false);
+      setReloading(null);
     }
   };
 
-  const summary = useMemo(() => summarizeLogs(pages.flatMap((page) => page.items)), [pages]);
-  const visible = useMemo(() => filterLogs(items, filter), [items, filter]);
+  const summary = useMemo(() => summarizeLogs(rows), [rows]);
+  const visible = filterLogs(items, filter);
 
-  const nextPage = async () => {
-    if (busy || nextCursor === null) return;
+  const navigate = async (target: number) => {
+    if (busy) return;
     setMoreError(null);
-    if (pageIndex + 1 < pages.length) {
-      setPageIndex(pageIndex + 1);
+    if (target < offsets.length) {
+      setPageIndex(target);
       return;
     }
+    if (nextCursor === null) return;
     setLoadingMore(true);
     try {
       const page = await api.getLogs(nextCursor, serverFilter);
       setPages((prev) => [...prev, page]);
-      setPageIndex(pageIndex + 1);
+      if (page.items.length) setPageIndex(target);
     } catch (error) {
       setMoreError(describeAdminError(error));
     } finally {
@@ -85,12 +102,12 @@ export function AdminLogsScreen({ firstPage }: { firstPage: LogPage }) {
         value={serverFilter}
         users={users}
         busy={busy}
-        onApply={(f) => void applyServerFilter(f)}
+        onApply={loadFirstPage}
         trailing={
-          // Gọi lại trang đầu với bộ lọc ngày và tài khoản đang áp dụng; lỗi thì giữ dữ liệu đang hiển thị.
-          <Button size="sm" variant="secondary" className="h-9" disabled={busy} onClick={() => void applyServerFilter(serverFilter)}>
-            {reloading && <Spinner />}
-            {reloading ? "Đang tải…" : "Tải lại"}
+          <Button size="sm" variant="secondary" disabled={busy}
+            aria-busy={reloading === "refresh"} onClick={() => loadFirstPage()}>
+            <RefreshCw aria-hidden="true" className={reloading === "refresh" ? "size-4 motion-safe:animate-spin" : "size-4"} />
+            {reloading === "refresh" ? "Đang tải…" : "Tải lại"}
           </Button>
         }
       />
@@ -120,7 +137,7 @@ export function AdminLogsScreen({ firstPage }: { firstPage: LogPage }) {
         <Alert tone="danger" title="Không tải được trang sau">
           <div className="flex flex-wrap items-center gap-3">
             <span>{moreError}</span>
-            <Button size="sm" variant="secondary" onClick={nextPage} disabled={busy}>
+            <Button size="sm" variant="secondary" onClick={() => navigate(offsets.length)} disabled={busy}>
               Thử lại
             </Button>
           </div>
@@ -128,19 +145,17 @@ export function AdminLogsScreen({ firstPage }: { firstPage: LogPage }) {
       )}
 
       {items.length > 0 && (
-        <nav aria-label="Phân trang nhật ký" className="flex flex-wrap items-center justify-center gap-3 py-2">
-          <Button size="sm" variant="secondary" disabled={busy || pageIndex === 0} onClick={() => {
+        <LogPagination
+          index={pageIndex} count={offsets.length} size={pageSize}
+          start={start} end={start + items.length} loaded={rows.length}
+          hasMore={nextCursor !== null} busy={busy} loading={loadingMore}
+          onNavigate={navigate}
+          onResize={(size) => {
             setMoreError(null);
-            setPageIndex(pageIndex - 1);
-          }}>
-            Trang trước
-          </Button>
-          <span aria-live="polite" className="text-sm tabular-nums">Trang {pageIndex + 1}</span>
-          <Button size="sm" variant="secondary" onClick={nextPage} disabled={busy || nextCursor === null}>
-            {loadingMore && <Spinner />}
-            {loadingMore ? "Đang tải…" : "Trang sau"}
-          </Button>
-        </nav>
+            setPageSize(size);
+            setPageIndex(0);
+          }}
+        />
       )}
 
       {selected && <LogDetailDialog item={selected} onClose={() => setSelected(null)} />}
