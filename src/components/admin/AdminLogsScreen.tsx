@@ -81,9 +81,21 @@ export function AdminLogsScreen({ firstPage }: { firstPage: LogPage }) {
 
   return (
     <>
-      <LogServerFilters value={serverFilter} users={users} busy={busy} onApply={(f) => void applyServerFilter(f)} />
+      <LogServerFilters
+        value={serverFilter}
+        users={users}
+        busy={busy}
+        onApply={(f) => void applyServerFilter(f)}
+        trailing={
+          // Gọi lại trang đầu với bộ lọc ngày và tài khoản đang áp dụng; lỗi thì giữ dữ liệu đang hiển thị.
+          <Button size="sm" variant="secondary" className="h-9" disabled={busy} onClick={() => void applyServerFilter(serverFilter)}>
+            {reloading && <Spinner />}
+            {reloading ? "Đang tải…" : "Tải lại"}
+          </Button>
+        }
+      />
       {reloadError && (
-        <Alert tone="danger" title="Không lọc được nhật ký">
+        <Alert tone="danger" title="Không tải được nhật ký">
           {reloadError}
         </Alert>
       )}

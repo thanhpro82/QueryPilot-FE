@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import type { AdminUser, LogQuery } from "@/types/api";
 
@@ -17,11 +17,14 @@ export function LogServerFilters({
   users,
   busy,
   onApply,
+  trailing,
 }: {
   value: LogQuery;
   users: readonly AdminUser[];
   busy: boolean;
   onApply: (filter: LogQuery) => void;
+  /** Nút đặt cuối hàng, đẩy sát mép phải (ví dụ "Tải lại"). */
+  trailing?: ReactNode;
 }) {
   const [from, setFrom] = useState(value.from ?? "");
   const [to, setTo] = useState(value.to ?? "");
@@ -71,6 +74,7 @@ export function LogServerFilters({
         >
           Bỏ lọc ngày và tài khoản
         </Button>
+        {trailing && <div className="sm:ml-auto">{trailing}</div>}
       </div>
       {invalidRange && (
         <p className="text-xs text-red-600 dark:text-red-400" role="alert">

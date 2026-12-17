@@ -114,3 +114,9 @@
 | Thành viên | Công việc thực hiện | Trạng thái | Đầu ra / Bằng chứng | Thời lượng |
 | --- | --- | --- | --- | --- |
 | Lê Thị Ngọc Hân | L1: bấm Đăng xuất xóa phiên trên trình duyệt trước, rồi mới gọi máy chủ thu hồi phiên (`signOut` scope `local`). Trước đây tải lại trang lúc chờ Supabase, hoặc mạng lỗi, vẫn còn đăng nhập. L2: thêm nhãn "Danh mục" cho `danh_muc` và "Số lượng sản phẩm" cho `so_luong_san_pham`, áp dụng cho bảng kết quả và CSV | Đã kiểm tra local | Thêm `auth-store.test.ts` (client supabase-js thật, kiểm tra phiên đã xóa trước khi máy chủ trả lời và khi mạng lỗi) và `columns.test.ts`; cả 4 test fail trước khi sửa. `npm test` 9 test qua, lint sạch, build đạt | — |
+
+## 2026-12-17 · Nút Tải lại ở màn Nhật ký Admin
+
+| Thành viên | Công việc thực hiện | Trạng thái | Đầu ra / Bằng chứng | Thời lượng |
+| --- | --- | --- | --- | --- |
+| Lê Thị Ngọc Hân | Thêm nút "Tải lại" cuối hàng lọc ngày và tài khoản. Bấm sẽ lấy lại trang đầu với bộ lọc đang áp dụng và về Trang 1. Lỗi thì giữ bảng cũ, báo "Không tải được nhật ký" | Đã kiểm tra local | Thêm 1 test trong `AdminLogsScreen.test.tsx`, test fail trước khi sửa. `npm test` 10 test qua, lint sạch, build đạt. Đã xem giao diện ở chế độ mock | — |
