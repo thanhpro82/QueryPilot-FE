@@ -128,3 +128,9 @@
 | Vũ | Tiếp nối FE #25, chọn 10, 25 hoặc 50 dòng và chuyển trang theo số. | Đã kiểm tra local | npm run verify đạt 6 test, lint và build. [Chrome 620 và 294 px với dữ liệu mẫu](docs/reports/admin-pagination-2026-12-17.png). | — |
 | Vũ | FE #27 · Thêm nút Làm mới nhật ký, giữ bộ lọc và số dòng, tải lại trang đầu. | Đã kiểm tra local | npm run verify đạt lint, 8 test và build. Kiểm tra bảng trống, tải lỗi và thay cursor khi tải thành công. | — |
 | Vũ | Đồng bộ FE #27 với #28, dùng một nút Tải lại với phân trang. | Đã kiểm tra local | npm run verify đạt lint, 13 test gồm 5 test nhật ký và build. | — |
+
+## 2026-12-17 · Sửa nốt L2 sau khi QA kiểm lại (BE #62)
+
+| Thành viên | Công việc thực hiện | Trạng thái | Đầu ra / Bằng chứng | Thời lượng |
+| --- | --- | --- | --- | --- |
+| Lê Thị Ngọc Hân | Thêm nhãn cho 2 biến thể cột QA gặp: `so_san_pham` → "Số sản phẩm", `so_luong_san_pham_hien_co` → "Số lượng sản phẩm hiện có". Cột chưa có nhãn: bỏ dấu gạch dưới, viết hoa chữ đầu thay vì hiện tên kỹ thuật | Đã kiểm tra local | Thêm 2 test vào `columns.test.ts`. `npm test` 15 test qua sau khi rebase lên `develop`, lint sạch, build đạt | — |
