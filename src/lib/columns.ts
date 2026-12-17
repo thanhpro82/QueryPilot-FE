@@ -106,12 +106,15 @@ const MEASURE_LABELS: Record<string, string> = {
   chenh_lech_so_phien: "Chênh lệch số phiên",
   // L2 (UAT #62).
   so_luong_san_pham: "Số lượng sản phẩm",
+  // L2 còn sót (QA kiểm lại #62): biến thể model tự đặt.
+  so_san_pham: "Số sản phẩm",
+  so_luong_san_pham_hien_co: "Số lượng sản phẩm hiện có",
 };
 
 /** Doanh thu theo từng năm khi so sánh 2 năm (few-shot FS27): `doanh_thu_2024_usd` → "Doanh thu thuần 2024 (USD)". */
 const YEARLY_REVENUE = /^doanh_thu_(\d{4})_usd$/;
 
-/** Nhãn cho cột chiều (dimension) hay gặp — không mang đơn vị. Không có → giữ tên gốc. */
+/** Nhãn cho cột chiều (dimension) hay gặp — không mang đơn vị. Không có → `humanizeColumn`. */
 const DIMENSION_LABELS: Record<string, string> = {
   category: "Danh mục",
   product_category: "Danh mục",
@@ -152,10 +155,19 @@ export function getColumnMetric(column: string): string | null {
   return KPI_COLUMNS[column]?.metric ?? null;
 }
 
+/**
+ * Cột chưa có nhãn (model tự đặt tên, mỗi lần một khác): bỏ dấu gạch dưới, viết hoa chữ đầu,
+ * `so_luong_san_pham_hien_co` → "So luong san pham hien co". Không có dấu nhưng không còn tên kỹ thuật.
+ */
+function humanizeColumn(column: string): string {
+  const words = column.split("_").filter(Boolean).join(" ");
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : column;
+}
+
 export function getColumnLabel(column: string): string {
   const yearly = YEARLY_REVENUE.exec(column);
   if (yearly) return `Doanh thu thuần ${yearly[1]} (USD)`;
-  return KPI_COLUMNS[column]?.label ?? DIMENSION_LABELS[column] ?? MEASURE_LABELS[column] ?? column;
+  return KPI_COLUMNS[column]?.label ?? DIMENSION_LABELS[column] ?? MEASURE_LABELS[column] ?? humanizeColumn(column);
 }
 
 /**
