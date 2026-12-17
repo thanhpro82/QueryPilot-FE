@@ -108,3 +108,9 @@
 | Thành viên | Công việc thực hiện | Trạng thái | Đầu ra / Bằng chứng | Thời lượng |
 | --- | --- | --- | --- | --- |
 | Vũ | Đổi Tải thêm thành Trang trước, số trang và Trang sau. Giữ cursor theo bộ lọc. | Đã kiểm tra local | npm run verify đạt, gồm lint, 3 test và build. | — |
+
+## 2026-12-17 · Sửa L1, L2 từ UAT online (BE #62)
+
+| Thành viên | Công việc thực hiện | Trạng thái | Đầu ra / Bằng chứng | Thời lượng |
+| --- | --- | --- | --- | --- |
+| Lê Thị Ngọc Hân | L1: bấm Đăng xuất xóa phiên trên trình duyệt trước, rồi mới gọi máy chủ thu hồi phiên (`signOut` scope `local`). Trước đây tải lại trang lúc chờ Supabase, hoặc mạng lỗi, vẫn còn đăng nhập. L2: thêm nhãn "Danh mục" cho `danh_muc` và "Số lượng sản phẩm" cho `so_luong_san_pham`, áp dụng cho bảng kết quả và CSV | Đã kiểm tra local | Thêm `auth-store.test.ts` (client supabase-js thật, kiểm tra phiên đã xóa trước khi máy chủ trả lời và khi mạng lỗi) và `columns.test.ts`; cả 4 test fail trước khi sửa. `npm test` 9 test qua, lint sạch, build đạt | — |
