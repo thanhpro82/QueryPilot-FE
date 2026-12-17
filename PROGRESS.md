@@ -53,3 +53,4 @@
 - `2026-12-17 08:25` · `ede1daa` (`feat/logs-reload-button`) **nghan** — feat(admin): thêm nút Tải lại cho màn Nhật ký · *4 file(s)*
 - `2026-12-17 08:09` · `7018257` (`feat/admin-log-pagination-controls`) **Từ Hữu Minh Vũ** — feat(admin): chọn số dòng và chuyển trang nhật ký theo kích thước màn hình · *7 file(s)*
 - `2026-12-17 09:26` · `48a85f7` (`feat/admin-log-pagination-controls`) **Từ Hữu Minh Vũ** — feat(admin): làm mới nhật ký theo bộ lọc đang áp dụng · *6 file(s)*
+- `2026-12-17 20:22` · `a0f740b` (`HEAD`) **nghan** — fix(fe): thêm nhãn biến thể cột số lượng sản phẩm, hiện tên cột dễ đọc khi chưa có nhãn (L2 của UAT #62) · *3 file(s)*
